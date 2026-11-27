@@ -1,7 +1,7 @@
 # Mehrstufiger Build nach dem offiziellen Next.js-Beispiel (with-docker).
 # Voraussetzung: `output: 'standalone'` in next.config.ts
 
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # 1) Abhängigkeiten installieren (wird gecacht, solange sich package-lock.json nicht ändert)
