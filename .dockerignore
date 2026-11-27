@@ -1,0 +1,19 @@
+# Abhängigkeiten werden im Image frisch installiert (Linux-Binaries, z. B. sharp)
+node_modules
+
+# Build-Ausgaben und lokale Daten
+.next
+media
+coverage
+test-results
+playwright-report
+
+# Geheimnisse gehören nicht ins Image, sie kommen zur Laufzeit als Umgebungsvariablen
+.env
+.env*.local
+
+# Repo- und Editor-Kram
+.git
+.vscode
+.claude
+*.md

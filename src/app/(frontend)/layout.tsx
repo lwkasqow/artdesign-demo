@@ -1,17 +1,16 @@
+import type { Metadata } from 'next'
 import React from 'react'
 import './styles.css'
 
-export const metadata = {
-  description: 'A blank template using Payload in a Next.js app.',
-  title: 'Payload Blank Template',
+export const metadata: Metadata = {
+  title: 'Wohnhaus Niederrhein (Demo)',
+  description: 'Aktionsseiten für einen erfundenen Möbelhändler – Demo-Projekt mit Next.js und Payload CMS.',
 }
 
-export default async function RootLayout(props: { children: React.ReactNode }) {
-  const { children } = props
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="de">
+      <body className="bg-white text-neutral-900 antialiased">
         <main>{children}</main>
       </body>
     </html>

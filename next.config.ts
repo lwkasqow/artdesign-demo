@@ -7,6 +7,8 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  // Erzeugt .next/standalone mit minimalem Node-Server, siehe Dockerfile
+  output: 'standalone',
   images: {
     localPatterns: [
       {
