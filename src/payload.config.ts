@@ -1,12 +1,16 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { de } from '@payloadcms/translations/languages/de'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
-import { Users } from './collections/Users'
+import { Campaigns } from './collections/Campaigns'
 import { Media } from './collections/Media'
+import { Offers } from './collections/Offers'
+import { Stores } from './collections/Stores'
+import { Users } from './collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -17,8 +21,17 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    meta: {
+      titleSuffix: ' – Wohnhaus Niederrhein (Demo)',
+    },
+    dateFormat: 'dd.MM.yyyy, HH:mm',
   },
-  collections: [Users, Media],
+  // Admin-Oberfläche auf Deutsch. Das ist keine Mehrsprachigkeit der Inhalte (bewusst nicht im Umfang).
+  i18n: {
+    supportedLanguages: { de },
+    fallbackLanguage: 'de',
+  },
+  collections: [Campaigns, Offers, Stores, Media, Users],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
