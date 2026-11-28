@@ -30,6 +30,7 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/artdesign
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+      SERVER_URL: http://localhost:3000
     volumes:
       - media:/app/media
     depends_on:

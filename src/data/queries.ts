@@ -1,0 +1,75 @@
+import 'server-only'
+
+import config from '@payload-config'
+import { getPayload, type Where } from 'payload'
+import { cache } from 'react'
+
+/**
+ * Alle Datenbankabfragen des Frontends an einer Stelle.
+ *
+ * Payloads Local API läuft im selben Prozess wie Next.js: kein HTTP-Umweg, direkte DB-Abfrage.
+ * Achtung: Die Local API ignoriert Zugriffsregeln standardmäßig. Für öffentliche Abfragen setzen
+ * wir deshalb `overrideAccess: false`, damit die Regel „nur veröffentlichte Aktionen“ greift.
+ */
+const payload = async () => getPayload({ config })
+
+/** Laufende Aktionen für die Startseite, die am frühesten endende zuerst. */
+export const getRunningCampaigns = async () => {
+  const now = new Date().toISOString()
+  const { docs } = await (await payload()).find({
+    collection: 'campaigns',
+    overrideAccess: false,
+    where: {
+      and: [{ startDate: { less_than_equal: now } }, { endDate: { greater_than_equal: now } }],
+    },
+    sort: 'endDate',
+    depth: 1,
+    limit: 12,
+  })
+  return docs
+}
+
+/**
+ * Eine Aktion per Slug. `cache()` sorgt dafür, dass `generateMetadata` und die Seite
+ * innerhalb eines Requests nur eine Datenbankabfrage auslösen.
+ * Im Draft Mode (Live-Vorschau) lesen wir den neuesten Entwurf.
+ */
+export const getCampaignBySlug = cache(async (slug: string, draft: boolean) => {
+  const { docs } = await (await payload()).find({
+    collection: 'campaigns',
+    where: { slug: { equals: slug } },
+    draft,
+    overrideAccess: draft,
+    depth: 1,
+    limit: 1,
+  })
+  return docs[0] ?? null
+})
+
+export const getOffersForCampaign = async (campaignId: number, category?: string | null) => {
+  const where: Where = { campaign: { equals: campaignId } }
+  if (category) where.category = { equals: category }
+
+  const { docs } = await (await payload()).find({
+    collection: 'offers',
+    overrideAccess: false,
+    where,
+    sort: 'createdAt',
+    depth: 1,
+    limit: 100,
+  })
+  return docs
+}
+
+/** Filialen, optional eingeschränkt auf bestimmte IDs (Filialfinder-Block). */
+export const getStores = async (ids?: number[]) => {
+  const { docs } = await (await payload()).find({
+    collection: 'stores',
+    overrideAccess: false,
+    where: ids?.length ? { id: { in: ids } } : undefined,
+    sort: 'name',
+    depth: 0,
+    limit: 100,
+  })
+  return docs
+}

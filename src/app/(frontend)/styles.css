@@ -1,1 +1,40 @@
 @import 'tailwindcss';
+
+/*
+ * Design-Tokens. Tailwind 4 erzeugt daraus Klassen wie bg-brand-700 oder text-sale-700.
+ * Kontraste auf Weiß: brand-700 ≈ 9,3:1, sale-700 ≈ 6,6:1 (WCAG AA verlangt 4,5:1).
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f1f6f5;
+  --color-brand-100: #dceae8;
+  --color-brand-700: #1f4e4a;
+  --color-brand-800: #183e3b;
+  --color-brand-900: #10302d;
+
+  --color-sale-50: #fdf0ee;
+  --color-sale-700: #b42318;
+
+  --color-sand-50: #faf7f2;
+  --color-sand-100: #f3ece1;
+  --color-sand-200: #e6dccd;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  /* Gut sichtbarer Fokus für Tastaturbedienung, einheitlich für alle interaktiven Elemente */
+  :focus-visible {
+    outline: 3px solid var(--color-brand-700);
+    outline-offset: 2px;
+  }
+}

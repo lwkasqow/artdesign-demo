@@ -109,7 +109,8 @@ export const campaigns: SeedCampaign[] = [
     endDate: new Date('2027-01-10T23:59:00+01:00').toISOString(),
     hero: {
       image: 'hero-winter',
-      headline: 'Winter-Sale: bis zu 33 % auf Lieblingsstücke',
+      //   = geschütztes Leerzeichen, damit „33 %“ nicht umbricht
+      headline: 'Winter-Sale: bis zu 33 % auf Lieblingsstücke',
       subline: 'Sofas, Betten und Esszimmer zu Winterpreisen – nur für kurze Zeit in allen Filialen am Niederrhein.',
     },
     layout: [

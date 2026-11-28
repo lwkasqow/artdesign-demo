@@ -6,7 +6,12 @@ import { FAQBlock } from '@/blocks/FAQ/config'
 import { HeroBlock } from '@/blocks/Hero/config'
 import { OfferGridBlock } from '@/blocks/OfferGrid/config'
 import { StoreFinderBlock } from '@/blocks/StoreFinder/config'
+import { getServerURL } from '@/utilities/getServerURL'
 import { slugify } from '@/utilities/slugify'
+
+/** Öffnet die Aktionsseite über den Draft-Mode-Endpunkt, damit Entwürfe sichtbar sind. */
+const previewURL = (slug: unknown) =>
+  `${getServerURL()}/next/preview?path=${encodeURIComponent(`/aktion/${typeof slug === 'string' ? slug : ''}`)}`
 
 const dateAdmin = {
   date: { pickerAppearance: 'dayAndTime' as const, displayFormat: 'dd.MM.yyyy HH:mm' },
@@ -19,6 +24,15 @@ export const Campaigns: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'startDate', 'endDate', '_status', 'updatedAt'],
+    // Live-Vorschau neben dem Formular; aktualisiert sich bei jedem Autosave
+    livePreview: {
+      url: ({ data }) => previewURL(data?.slug),
+      breakpoints: [
+        { label: 'Smartphone', name: 'mobile', width: 375, height: 812 },
+        { label: 'Desktop', name: 'desktop', width: 1280, height: 800 },
+      ],
+    },
+    preview: (data) => previewURL(data?.slug),
   },
   access: {
     read: publishedOrAuthenticated,
