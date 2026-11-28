@@ -12,6 +12,7 @@ import { Offers } from './collections/Offers'
 import { Posts } from './collections/Posts'
 import { Stores } from './collections/Stores'
 import { Users } from './collections/Users'
+import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -38,10 +39,17 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
+  /*
+   * Lokal (npm run dev) gleicht Payload das Datenbankschema automatisch an die Collections an („push“).
+   * In Produktion passiert das nie von selbst: Dort laufen beim Start nur die Migrationen aus
+   * src/migrations, die noch nicht ausgeführt wurden. Neue Migration nach Schemaänderungen:
+   * npm run payload migrate:create <name>
+   */
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    prodMigrations: migrations,
   }),
   sharp,
   plugins: [],

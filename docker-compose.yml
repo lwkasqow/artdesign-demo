@@ -28,7 +28,9 @@ services:
     ports:
       - '3000:3000'
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/artdesign
+      # Eigene Datenbank, nicht die Entwicklungsdatenbank: Die wurde per „push“ angelegt, und die
+      # Produktions-Migrationen würden auf ihr abbrechen. Payload legt artdesign_prod beim ersten Start an.
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/artdesign_prod
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
       SERVER_URL: http://localhost:3000
       SITE_INDEXABLE: ${SITE_INDEXABLE:-false}

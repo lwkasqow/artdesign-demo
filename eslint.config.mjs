@@ -32,5 +32,7 @@ export default defineConfig([
     'src/payload-types.ts',
     'src/payload-generated-schema.ts',
     'src/app/(payload)/admin/importMap.js',
+    // Von „payload migrate:create“ erzeugt, wird nicht von Hand bearbeitet
+    'src/migrations/**',
   ]),
 ])
