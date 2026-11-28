@@ -1,4 +1,5 @@
 import type {
+  BlogPosting,
   BreadcrumbList,
   FAQPage,
   FurnitureStore,
@@ -11,7 +12,8 @@ import type {
 } from 'schema-dts'
 
 import { offerCategories } from '@/fields/offerCategories'
-import type { Campaign, Offer, Store } from '@/payload-types'
+import { postCategories } from '@/fields/postCategories'
+import type { Campaign, Media, Offer, Post, Store } from '@/payload-types'
 
 import { absoluteURL, ORGANIZATION_ID, SITE_NAME } from './seo'
 
@@ -22,7 +24,7 @@ import { absoluteURL, ORGANIZATION_ID, SITE_NAME } from './seo'
 
 const organizationRef = () => ({ '@id': ORGANIZATION_ID() })
 
-const mediaURL = (image: Offer['image']) =>
+const mediaURL = (image: number | Media | null | undefined) =>
   typeof image === 'object' && image?.url ? absoluteURL(image.url) : undefined
 
 /**
@@ -161,3 +163,35 @@ export const storesGraph = (stores: Store[]): Graph => ({
     }),
   ),
 })
+
+/** Breadcrumb und Artikel (BlogPosting) für einen Ratgeber-Beitrag. */
+export const postGraph = (post: Post): Graph => {
+  const pageURL = absoluteURL(`/ratgeber/${post.slug}`)
+
+  const breadcrumb: BreadcrumbList = {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Ratgeber', item: absoluteURL('/ratgeber') },
+      { '@type': 'ListItem', position: 2, name: post.title, item: pageURL },
+    ],
+  }
+
+  const article: BlogPosting = {
+    '@type': 'BlogPosting',
+    '@id': `${pageURL}#artikel`,
+    headline: post.title,
+    description: post.excerpt,
+    url: pageURL,
+    mainEntityOfPage: pageURL,
+    image: mediaURL(post.heroImage),
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
+    inLanguage: 'de-DE',
+    articleSection: postCategories.find((c) => c.value === post.category)?.label as string | undefined,
+    // Kein Personen-Autor: Die Beiträge stammen von der Redaktion des Händlers
+    author: organizationRef(),
+    publisher: organizationRef(),
+  }
+
+  return { '@context': 'https://schema.org', '@graph': [breadcrumb, article] }
+}

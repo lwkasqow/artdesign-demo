@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import { Campaigns } from './collections/Campaigns'
 import { Media } from './collections/Media'
 import { Offers } from './collections/Offers'
+import { Posts } from './collections/Posts'
 import { Stores } from './collections/Stores'
 import { Users } from './collections/Users'
 
@@ -31,7 +32,7 @@ export default buildConfig({
     supportedLanguages: { de },
     fallbackLanguage: 'de',
   },
-  collections: [Campaigns, Offers, Stores, Media, Users],
+  collections: [Campaigns, Offers, Stores, Posts, Media, Users],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

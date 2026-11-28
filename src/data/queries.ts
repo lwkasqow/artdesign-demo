@@ -75,6 +75,32 @@ export const getOffersForCampaign = cache(async (campaignId: number, category: s
   return docs
 })
 
+/** Ratgeber-Übersicht und Sitemap: veröffentlichte Beiträge, neueste zuerst, ohne den Inhalt. */
+export const getPosts = cache(async () => {
+  const { docs } = await (await payload()).find({
+    collection: 'posts',
+    overrideAccess: false,
+    sort: '-publishedAt',
+    select: { title: true, slug: true, publishedAt: true, category: true, heroImage: true, excerpt: true, updatedAt: true },
+    depth: 1,
+    limit: 100,
+  })
+  return docs
+})
+
+/** Ein Ratgeber-Beitrag per Slug, im Draft Mode der neueste Entwurf (wie bei Aktionen). */
+export const getPostBySlug = cache(async (slug: string, draft: boolean) => {
+  const { docs } = await (await payload()).find({
+    collection: 'posts',
+    where: { slug: { equals: slug } },
+    draft,
+    overrideAccess: draft,
+    depth: 1,
+    limit: 1,
+  })
+  return docs[0] ?? null
+})
+
 /** Filialen, optional eingeschränkt auf bestimmte IDs (Filialfinder-Block). */
 export const getStores = cache(async (ids?: number[]) => {
   const { docs } = await (await payload()).find({

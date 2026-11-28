@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Fließtext aus dem CMS (Ratgeber) mit lesbarer Typografie: Klassen prose, prose-lg … */
+@plugin '@tailwindcss/typography';
 
 /*
  * Design-Tokens. Tailwind 4 erzeugt daraus Klassen wie bg-brand-700 oder text-sale-700.

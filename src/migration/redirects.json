@@ -1,0 +1,62 @@
+[
+  {
+    "from": "/2022/04/neue-filiale-wesel/",
+    "to": "/ratgeber/neue-filiale-wesel",
+    "type": "post"
+  },
+  {
+    "from": "/2022/10/stauraum-flur-ideen/",
+    "to": "/ratgeber/stauraum-flur-ideen",
+    "type": "post"
+  },
+  {
+    "from": "/2023/05/massivholztisch-pflegen/",
+    "to": "/ratgeber/massivholztisch-pflegen",
+    "type": "post"
+  },
+  {
+    "from": "/2023/09/kleines-schlafzimmer-einrichten/",
+    "to": "/ratgeber/kleines-schlafzimmer-einrichten",
+    "type": "post"
+  },
+  {
+    "from": "/2024/03/sofa-kaufen-ratgeber/",
+    "to": "/ratgeber/sofa-kaufen-ratgeber",
+    "type": "post"
+  },
+  {
+    "from": "/2024/11/wohnzimmer-winter-gemuetlich/",
+    "to": "/ratgeber/wohnzimmer-winter-gemuetlich",
+    "type": "post"
+  },
+  {
+    "from": "/angebote/",
+    "to": "/",
+    "type": "page"
+  },
+  {
+    "from": "/category/kaufberatung/",
+    "to": "/ratgeber",
+    "type": "category"
+  },
+  {
+    "from": "/category/neuigkeiten/",
+    "to": "/ratgeber",
+    "type": "category"
+  },
+  {
+    "from": "/category/pflegetipps/",
+    "to": "/ratgeber",
+    "type": "category"
+  },
+  {
+    "from": "/category/wohnideen/",
+    "to": "/ratgeber",
+    "type": "category"
+  },
+  {
+    "from": "/unsere-filialen/",
+    "to": "/filialen",
+    "type": "page"
+  }
+]

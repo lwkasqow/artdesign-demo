@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 const nav = [
   { href: '/', label: 'Aktionen' },
+  { href: '/ratgeber', label: 'Ratgeber' },
   { href: '/filialen', label: 'Filialen' },
 ]
 
