@@ -1,0 +1,2 @@
+# Shell-Skripte laufen im Linux-Container: immer mit LF speichern, auch beim Auschecken unter Windows
+*.sh text eol=lf

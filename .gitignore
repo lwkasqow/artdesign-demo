@@ -48,3 +48,6 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Erzeugte Bilder für das Beispiel-WordPress (npm run wp:seed)
+/wordpress/seed/images/

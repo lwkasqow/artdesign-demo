@@ -17,3 +17,6 @@ playwright-report
 .vscode
 .claude
 *.md
+
+# Das Beispiel-WordPress gehört nicht zur App
+wordpress

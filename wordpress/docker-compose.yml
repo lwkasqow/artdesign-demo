@@ -1,0 +1,61 @@
+# Die „alte Website“: ein lokales WordPress als Quelle für die Migration nach Payload.
+# Bewusst getrennt von der App (eigenes Compose-Projekt), weil es nur für die Migration gebraucht wird.
+#
+#   npm run wp:seed    WordPress starten und mit Beispielinhalten füllen → http://localhost:8080
+#   npm run wp:reset   alles löschen (Container und Volumes)
+name: wohnhaus-wordpress
+
+services:
+  db:
+    image: mariadb:12.3 # aktuelle LTS-Version
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress:
+    image: wordpress:7.1-php8.6-apache
+    ports:
+      - '8080:80'
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+    volumes:
+      - html:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # WP-CLI richtet WordPress ein und legt die Beispielinhalte an. Läuft nur auf Abruf (Profil „tools“).
+  cli:
+    image: wordpress:cli-2.12-php8.6
+    profiles: [tools]
+    # Gleiche Benutzer-ID wie www-data im WordPress-Image, sonst darf WP-CLI keine Uploads schreiben
+    user: '33:33'
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+    volumes:
+      - html:/var/www/html
+      - ./seed:/seed:ro
+    depends_on:
+      wordpress:
+        condition: service_started
+    entrypoint: ['sh', '/seed/seed.sh']
+
+volumes:
+  db:
+  html:
