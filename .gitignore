@@ -51,3 +51,6 @@ node_modules/
 
 # Erzeugte Bilder für das Beispiel-WordPress (npm run wp:seed)
 /wordpress/seed/images/
+
+# Export der Demo-Inhalte für den Server (npm run content:export)
+/deploy/export/

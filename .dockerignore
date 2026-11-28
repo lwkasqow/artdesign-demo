@@ -20,3 +20,6 @@ playwright-report
 
 # Das Beispiel-WordPress gehört nicht zur App
 wordpress
+
+# Werkzeuge und Export fürs Deployment, nicht Teil des Images
+deploy
