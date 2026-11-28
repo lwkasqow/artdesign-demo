@@ -1,67 +1,303 @@
-# Payload Blank Template
+# Wohnhaus Niederrhein (Demo)
 
-This template comes configured with the bare minimum to get started on anything you need.
+Aktionsseiten für einen **erfundenen Möbelhändler**, gebaut mit Next.js, TypeScript, Tailwind und Payload CMS,
+deployt über Coolify auf einem eigenen Server. Dazu eine Migration von Beiträgen aus WordPress mit 301-Weiterleitungen.
 
-## Quick start
+**Live:** https://wohnhaus-demo.lukas-klenner.de
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+> Firma, Filialen, Produkte und Preise sind ausgedacht. Die Seite ist deshalb auf `noindex` gestellt und erscheint
+> nicht in Suchmaschinen. Es gibt keinen Shop und nichts zu kaufen.
 
-## Quick Start - local setup
+Entstanden als Arbeitsprobe für eine Bewerbung als Fullstack-Entwickler (Next.js, TypeScript, Payload, Coolify).
 
-To spin up this template locally, follow these steps:
+## Inhalt
 
-### Clone
+- [Was die Demo zeigt](#was-die-demo-zeigt)
+- [Architektur](#architektur)
+- [Lokal starten](#lokal-starten)
+- [WordPress-Migration ausprobieren](#wordpress-migration-ausprobieren)
+- [Deployment mit Coolify](#deployment-mit-coolify)
+- [Entscheidungen und warum](#entscheidungen-und-warum)
+- [Messwerte](#messwerte)
+- [So habe ich mit Claude Code gearbeitet](#so-habe-ich-mit-claude-code-gearbeitet)
+- [Grenzen und nächste Schritte](#grenzen-und-nächste-schritte)
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+## Was die Demo zeigt
 
-### Development
+| Aufgabe | Umsetzung |
+|---|---|
+| Websites mit Next.js, React, TypeScript, Tailwind | App Router, Server Components, TypeScript strict, Tailwind 4 |
+| Inhalte selbst pflegen mit Payload CMS | Redakteur:innen bauen Aktionsseiten aus fünf Blöcken (Hero, Angebotsraster, Countdown, Filialfinder, FAQ), mit Entwürfen und Live-Vorschau |
+| Alte WordPress-Seiten migrieren | Skript holt Beiträge über die WordPress-REST-API, übernimmt Texte, Bilder und interne Links nach Payload und erzeugt 301-Weiterleitungen für alle alten Adressen |
+| Deployment über Coolify | Docker-Image, Postgres, Bilder-Volume, HTTPS, automatisches Deployment bei jedem Push |
+| Technische SEO | Metadaten und Open-Graph-Bilder pro Seite, JSON-LD (Produkte mit Angeboten, Filialen, FAQ, Artikel, Brotkrumen), Sitemap, robots.txt, Lighthouse mobil 99–100 |
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+**Seiten:** Startseite mit laufenden Aktionen, Aktionsseite `/aktion/[slug]`, Filialen, Ratgeber (aus WordPress
+übernommen), Impressum und Datenschutz. Beendete Aktionen bleiben erreichbar, zeigen einen Hinweis und graue Preise,
+fliegen aus der Sitemap und bekommen `noindex`. Kommende Aktionen kündigen ihren Start an.
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+## Architektur
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+```mermaid
+flowchart LR
+  Besucher(["Besucher:innen"]) --> Proxy
+  Redaktion(["Redaktion /admin"]) --> Proxy
 
-#### Docker (Optional)
+  subgraph Server["VPS mit Coolify"]
+    Proxy["Traefik<br/>HTTPS, Let's Encrypt"]
+    subgraph App["Container: Next.js 16 standalone"]
+      Frontend["Frontend<br/>Server Components"]
+      Payload["Payload CMS 3<br/>Admin, REST, Local API"]
+      Cache[("Seiten-Cache<br/>(ISR)")]
+    end
+    DB[("PostgreSQL 18")]
+    Media[("Volume /app/media<br/>Bilder")]
+  end
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+  Proxy --> Frontend
+  Proxy --> Payload
+  Frontend -- "Local API, im selben Prozess" --> Payload
+  Frontend <--> Cache
+  Payload -- "Hook leert Cache bei Änderungen" --> Cache
+  Payload --> DB
+  Payload --> Media
 
-To do so, follow these steps:
+  GitHub["GitHub"] -- "Push → Webhook" --> Coolify["Coolify baut das Image"] --> App
+  WordPress["WordPress (lokal, Docker)"] -- "REST-API" --> Migration["Migrationsskript"] --> Payload
+```
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+- **Ein Prozess für alles:** Payload läuft innerhalb von Next.js. Das Frontend fragt Daten über die Local API ab,
+  also direkt aus der Datenbank ohne HTTP-Umweg (`src/data/queries.ts`).
+- **Server Components zuerst:** Nur drei Teile laufen im Browser: der tickende Countdown, die Filialsuche
+  (Standort, Filter) und der Listener für die Live-Vorschau. Alles andere kommt als fertiges HTML.
+- **Aktionsseiten aus dem Cache:** Einmal gerendert, dann aus dem Next.js-Cache. Ein Payload-Hook leert ihn,
+  sobald sich eine Aktion, ein Angebot, eine Filiale oder ein Bild ändert.
 
-## How it works
+### Projektstruktur
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+```text
+src/
+├── app/
+│   ├── (frontend)/        Seiten der Website (App Router)
+│   └── (payload)/         Admin-Oberfläche und API von Payload
+├── blocks/                Die fünf Blöcke: Konfiguration fürs CMS + React-Komponente
+├── collections/           Aktionen, Angebote, Filialen, Ratgeber, Bilder, Benutzer
+├── globals/               Impressum (Anbieterangaben)
+├── hooks/                 Cache leeren nach Änderungen im CMS
+├── data/queries.ts        Alle Datenbankabfragen des Frontends
+├── utilities/             SEO, JSON-LD, Datumsformate, Aktionsstatus
+├── migration/             WordPress → Payload, inkl. redirects.json
+├── migrations/            Datenbank-Migrationen für die Produktion
+└── seed/                  Demo-Inhalte, Bilder werden per Code erzeugt
+wordpress/                 Beispiel-WordPress als Quelle der Migration (Docker)
+deploy/                    Export der Inhalte für den Server
+```
 
-### Collections
+## Lokal starten
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+Voraussetzungen: Node.js 22, 24 oder 26 und Docker.
 
-- #### Users (Authentication)
+```bash
+git clone https://github.com/lwkasqow/artdesign-demo.git
+cd artdesign-demo
+cp .env.example .env        # danach PAYLOAD_SECRET auf einen langen Zufallswert setzen
+docker compose up -d postgres
+npm ci
+npm run dev
+```
 
-  Users are auth-enabled collections that have access to the admin panel.
+1. http://localhost:3000/admin öffnen und das erste Konto anlegen.
+2. Demo-Inhalte anlegen: `npm run seed` (2 Aktionen, 10 Angebote, 3 Filialen, Bilder).
+3. http://localhost:3000 zeigt die laufende Aktion „Winter-Sale“, `/aktion/herbst-wochen` eine beendete.
 
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
+Lokal passt Payload das Datenbankschema automatisch an die Collections an. In Produktion laufen stattdessen
+Migrationen, siehe [Entscheidungen](#entscheidungen-und-warum).
 
-- #### Media
+Das Produktions-Image lässt sich lokal genauso bauen und starten wie auf dem Server:
+`docker compose --profile prod up --build` (nutzt eine eigene Datenbank `artdesign_prod`).
 
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
+### Umgebungsvariablen
 
-### Docker
+| Variable | Wofür |
+|---|---|
+| `DATABASE_URL` | Verbindung zu Postgres |
+| `PAYLOAD_SECRET` | Signiert Logins im Admin, langer Zufallswert |
+| `SERVER_URL` | Öffentliche Adresse für Canonical-URLs, Sitemap, Open Graph und Live-Vorschau. Wird zur Laufzeit gelesen |
+| `SITE_INDEXABLE` | `false` = `noindex` (Standard). Nur für Messungen auf `true` |
+| `WORDPRESS_URL` | Nur für die Migration: Adresse der alten WordPress-Seite |
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+### Skripte
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+| Befehl | Was er tut |
+|---|---|
+| `npm run dev` | Entwicklungsserver |
+| `npm run seed` | Demo-Aktionen, Angebote und Filialen neu anlegen (in Produktion gesperrt) |
+| `npm run wp:seed` | Beispiel-WordPress starten und mit Beiträgen, Seiten und Bildern füllen |
+| `npm run migrate:wordpress` | Beiträge aus WordPress nach Payload übernehmen und `redirects.json` schreiben |
+| `npm run content:export` | Inhalte und Bilder für den Server exportieren |
+| `npm run payload migrate:create <name>` | Neue Datenbank-Migration nach Schemaänderungen |
+| `npm run lint` / `npx tsc --noEmit` | ESLint und Typprüfung |
+| `npm run test:int` | Integrationstest (Vitest) |
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+## WordPress-Migration ausprobieren
 
-## Questions
+```bash
+npm run wp:seed              # WordPress auf http://localhost:8080 mit 6 Beiträgen, 2 Seiten, 4 Kategorien
+npm run migrate:wordpress    # übernimmt alles nach Payload
+```
 
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+Was das Skript (`src/migration/`) macht:
+
+1. Holt Beiträge, Seiten, Kategorien und Bilder über die REST-API, mit Seitenweise-Abruf.
+2. Wandelt das HTML in Payloads Rich-Text-Format (Lexical) um. Bilder im Text werden als Uploads übernommen,
+   samt Bildunterschrift. Fehlt ein Alternativtext, wird die Bildunterschrift genutzt und eine Warnung ausgegeben.
+3. Schreibt interne Links auf die neuen Adressen um.
+4. Ist wiederholbar: Ein zweiter Lauf aktualisiert, statt Duplikate anzulegen (Abgleich über die WordPress-ID).
+5. Schreibt `src/migration/redirects.json`. Next.js liest die Datei beim Start und leitet jede alte Adresse
+   mit **301** in einem Schritt weiter, zum Beispiel `/2024/03/sofa-kaufen-ratgeber/` → `/ratgeber/sofa-kaufen-ratgeber`.
+
+## Deployment mit Coolify
+
+Server: VPS mit 4 Kernen und 8 GB RAM, Ubuntu 24.04, Coolify 4. In Coolify:
+
+1. **Datenbank:** PostgreSQL 18, nur intern erreichbar.
+2. **App:** aus dem GitHub-Repo über eine GitHub App, die nur auf dieses eine Repo zugreifen darf. Gebaut wird mit dem
+   `Dockerfile` (mehrstufig, Next.js `output: 'standalone'`), Port 3000.
+3. **Volume** `/app/media` für hochgeladene Bilder, damit sie Deployments überstehen.
+4. **Umgebungsvariablen** wie oben, alle nur zur Laufzeit. Das Image enthält keine Geheimnisse.
+5. **Domain** mit HTTPS über Let's Encrypt, HTTP leitet dauerhaft um.
+6. **Automatisches Deployment:** Jeder Push auf `main` löst über den Webhook einen neuen Build aus.
+
+Beim ersten Start legt Payload das Schema über die Migrationen in `src/migrations` an. Die Demo-Inhalte kommen per
+Export auf den Server (Benutzerkonten und Impressum bleiben bewusst außen vor):
+
+```bash
+npm run content:export                                   # lokal: deploy/export/content.sql + Bilder
+scp -r deploy/export root@<server>:/root/artdesign-export
+# auf dem Server:
+docker exec -i <postgres-container> psql -U postgres -d artdesign -v ON_ERROR_STOP=1 < /root/artdesign-export/content.sql
+cp -r /root/artdesign-export/media/. <volume-pfad>/ && chown -R 1001:1001 <volume-pfad>
+```
+
+**Absicherung des Servers:** SSH nur mit Schlüssel, Coolify-Dashboard nur über HTTPS unter eigener Subdomain
+(die Direkt-Ports von Coolify sind nach außen geschlossen), von außen erreichbar sind nur SSH, HTTP und HTTPS.
+Sicherheitsupdates von Ubuntu laufen automatisch.
+
+## Entscheidungen und warum
+
+**Payloads Local API statt REST im Frontend.** Payload und Next.js laufen im selben Prozess. Die Local API spart den
+HTTP-Umweg und liefert typisierte Ergebnisse. Weil sie Zugriffsregeln standardmäßig ignoriert, setzen alle
+öffentlichen Abfragen `overrideAccess: false`. So sehen Besucher:innen nur veröffentlichte Inhalte.
+
+**Aktionsseiten im Cache, alle anderen Seiten pro Aufruf.** Die Aktionsseite ist die größte Seite mit den meisten
+Abfragen. Auf dem Server brauchte sie pro Aufruf 300–750 ms. Jetzt wird sie einmal gerendert und kommt dann aus dem
+Cache (Incremental Static Regeneration). Drei Dinge halten sie aktuell:
+- Ein Payload-Hook (`src/hooks/revalidateCampaignPages.ts`) leert den Cache bei jeder Änderung im CMS.
+- `revalidate = 60` sorgt dafür, dass der Status „läuft / beendet“ spätestens nach einer Minute zur Uhrzeit passt.
+- Im Entwurfsmodus der Live-Vorschau rendert Next.js am Cache vorbei.
+
+Beim Build wird nichts vorgerendert, deshalb braucht der Docker-Build keine Datenbank. Die übrigen Seiten sind klein
+und schnell genug, um pro Aufruf gerendert zu werden. Stolperstein dabei: `revalidatePath` braucht den Pfad mit
+Routengruppe (`/(frontend)/aktion/[slug]`), weil Next.js die Cache-Schlüssel aus dem Dateipfad bildet.
+
+**Domain zur Laufzeit statt beim Build.** `SERVER_URL` statt `NEXT_PUBLIC_…`: Das Image wird einmal gebaut. Die
+echte Domain kennt erst der Server, und Canonical-URLs, Sitemap und Open Graph lesen sie zur Laufzeit.
+
+**Migrationen in Produktion, „push“ nur lokal.** Lokal gleicht Payload das Schema automatisch an. In Produktion
+wäre das riskant, dort laufen beim Start nur noch nicht ausgeführte Migrationen aus `src/migrations`.
+
+**Inhalte übertragen statt auf dem Server erzeugen.** Das Produktions-Image enthält nur den fertigen Server, keine
+Entwicklungswerkzeuge, und die WordPress-Quelle läuft nur lokal. Deshalb gehen die fertigen Daten per Export auf den
+Server. Lokal wurde vorher geprüft, dass das per Migration angelegte Schema mit dem Entwicklungsschema übereinstimmt.
+
+**Strukturierte Daten nach Seitentyp.**
+- Jede Seite: `Organization` und `WebSite`.
+- Aktionsseite: eine `ItemList` aus `Product` mit `Offer` (Aktionspreis plus Streichpreis als `StrikethroughPrice`,
+  gültig bis Aktionsende), dazu `FAQPage` und `BreadcrumbList`. Beendete Aktionen liefern keine Angebote mehr aus,
+  damit Google keine veralteten Preise zeigt.
+- Filialen: `FurnitureStore` mit Adresse, Koordinaten und Öffnungszeiten.
+- Ratgeber: `BlogPosting`.
+
+Alles hängt über `@id` an derselben Organisation.
+
+**`noindex` als Standard.** Die Filialen haben echte Städte, aber erfundene Adressen. Als `FurnitureStore`
+ausgezeichnet könnten sie sonst in Google auftauchen. Für Messungen wird `SITE_INDEXABLE` kurz auf `true` gestellt,
+wie bei einer Staging-Umgebung. Impressum und Datenschutz sind immer `noindex`.
+
+**Weiterleitungen als Datei im Repo.** `redirects.json` wird vom Migrationsskript erzeugt und von `next.config.ts`
+gelesen. Änderungen sind im Git-Diff prüfbar, und Next.js leitet weiter, bevor eine Seite gerendert wird. Next.js
+entfernt den Schrägstrich am Ende normalerweise *vor* eigenen Weiterleitungen. Aus einer alten WordPress-Adresse
+würden so zwei Sprünge (308, dann 301). Deshalb ist das abgeschaltet und als letzte eigene Regel nachgebaut.
+
+**Anbieterangaben im CMS.** Name und Anschrift fürs Impressum stehen in einem Payload-Global und nicht im Code. So
+landen keine persönlichen Daten im Repository.
+
+**Bilder per Code statt Stockfotos.** Das Seed-Skript zeichnet einfache Illustrationen als SVG und wandelt sie mit
+`sharp` in JPEGs um. Es gibt keine Lizenzfragen, und die Bilder passen zur erfundenen Marke.
+
+**Server mit 8 GB RAM.** Gemessen: Der Next.js-Build bricht mit 2 GB Arbeitsspeicher ab und läuft mit 3 GB durch.
+Coolify baut direkt auf dem Server, während Coolify, Postgres und die laufende App weiterlaufen. Ein Server mit
+4 GB wäre zu knapp.
+
+## Messwerte
+
+Google PageSpeed Insights, mobil (Moto G Power, langsames 4G), 28.11.2026. SEO gemessen mit `SITE_INDEXABLE=true`:
+
+| Seite | Performance | Barrierefreiheit | Best Practices | SEO | LCP |
+|---|---|---|---|---|---|
+| Aktionsseite | 99 | 100 | 100 | 100 | 1,9 s |
+| Startseite | 100 | 100 | 100 | – | 1,5 s |
+| Ratgeber | 100 | 100 | 100 | – | 1,2 s |
+| Ratgeber-Artikel | 99 | 100 | 100 | – | 1,9 s |
+| Filialen | 100 | 100 | 100 | 100 | 0,8 s |
+
+„–“: nur mit `noindex` gemessen. Dort fehlt einzig der Punkt „Seite darf indexiert werden“.
+
+**Rich-Results-Test:** Die Aktionsseite liefert 18 gültige Elemente (Produkt-Snippets, Händlereinträge,
+Navigationspfade, Karussell). Offen sind nur optionale Felder wie Marke, Versandkosten und Rückgaberegeln, die es für
+einen erfundenen Händler nicht gibt. Der Ratgeber-Artikel ist als „Artikel“ ohne Hinweise gültig.
+
+## So habe ich mit Claude Code gearbeitet
+
+Das Projekt ist mit **Claude Code** (Anthropic) entstanden. Ausgangspunkt war ein Briefing mit festem Umfang,
+Abbruchkriterien und Zeitplan. Claude Code hat den Großteil des Codes geschrieben, recherchiert, gemessen und den
+Server eingerichtet. Die Entscheidungen lagen bei mir.
+
+**Aufgabenteilung**
+- *Ich:* Umfang und Prioritäten, Wahl von Server und Domain, alle Käufe und Konten, alle Passwörter und
+  Zugangsdaten für Server, Konten und Produktion (die hat Claude Code weder gesehen noch eingetragen), Freigabe der
+  größeren Schritte, Prüfen der Ergebnisse im Browser und im Admin.
+- *Claude Code:* Code und Kommentare, Recherche in Dokumentationen und Preislisten, Messungen (Lighthouse,
+  Speicherbedarf des Builds), Einrichtung von Server und Coolify per SSH und Browser. Jeder Befehl war dabei sichtbar.
+
+**Arbeitsweise**
+- Kleine Commits mit Begründung. Kommentare im Code erklären vor allem das *Warum*.
+- Nichts gilt als fertig, bevor es geprüft ist:
+  - Produktions-Image ohne Datenbank bauen.
+  - Typprüfung und Linter.
+  - Weiterleitungen mit `curl` prüfen.
+  - Lighthouse und Rich-Results-Test.
+  - Den kompletten Ablauf aus Migration, Inhalts-Export und Import einmal lokal gegen eine leere Datenbank durchspielen.
+- Messen statt raten:
+  - Die Servergröße ergab sich aus einem Build-Test mit begrenztem Arbeitsspeicher.
+  - Die Caching-Entscheidung kam aus der Lighthouse-Analyse.
+  - Eine vermutete Ursache (die Webschrift) wurde per Gegenprobe ausgeschlossen statt „sicherheitshalber“ entfernt.
+
+**Wo Prüfen etwas gefunden hat**
+- Ein Feld namens `id` in einer Payload-Gruppe bekam keine Datenbankspalte, weil Payload den Namen reserviert. Es heißt jetzt `postId`.
+- Alte WordPress-Adressen liefen zuerst über zwei Weiterleitungen statt einer. Ursache war die eingebaute Schrägstrich-Regel von Next.js.
+- Der Cache wurde nach Änderungen zunächst nicht geleert. Ein Blick in die gespeicherten Cache-Tags zeigte, dass die Routengruppe im Pfad fehlte.
+
+**Was ich daraus mitnehme:** Mit einem KI-Assistenten geht vieles schneller. Er liegt aber auch mit voller
+Überzeugung daneben. Deshalb gehört zu jeder Änderung ein Test, der zeigen kann, dass sie *nicht* funktioniert.
+
+## Grenzen und nächste Schritte
+
+- **E-Mail:** Payload hat keinen Mail-Dienst angebunden. „Passwort vergessen“ verschickt deshalb keine Mail. Für
+  ein echtes Projekt käme ein SMTP-Adapter dazu.
+- **Backups:** Datenbank und Bilder-Volume werden noch nicht automatisch gesichert. Coolify kann Postgres-Backups
+  in einen S3-Speicher schreiben.
+- **Ein Server:** Bilder liegen auf einem lokalen Volume. Für mehrere Instanzen wäre ein S3-Speicher nötig.
+- **Tests:** Es gibt nur einen Integrationstest und einfache E2E-Tests aus dem Payload-Template. Der Integrationstest
+  läuft, die E2E-Tests brauchen vorher `npx playwright install`. Geprüft wurde vor allem mit den Schritten oben.
+  Ausbaufähig wären E2E-Tests für Aktionsseite, Live-Vorschau und Weiterleitungen.

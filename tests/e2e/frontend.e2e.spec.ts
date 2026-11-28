@@ -15,6 +15,6 @@ test.describe('Frontend', () => {
 
     const heading = page.locator('h1').first()
 
-    await expect(heading).toHaveText('Wohnhaus Niederrhein (Demo)')
+    await expect(heading).toHaveText('Aktuelle Aktionen bei Wohnhaus Niederrhein')
   })
 })
