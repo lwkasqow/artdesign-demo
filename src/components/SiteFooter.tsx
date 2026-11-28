@@ -23,6 +23,16 @@ export function SiteFooter() {
                 Filialen und Öffnungszeiten
               </Link>
             </li>
+            <li>
+              <Link href="/impressum" className="underline-offset-4 hover:underline">
+                Impressum
+              </Link>
+            </li>
+            <li>
+              <Link href="/datenschutz" className="underline-offset-4 hover:underline">
+                Datenschutz
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

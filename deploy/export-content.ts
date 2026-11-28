@@ -19,9 +19,11 @@ const out = path.join(import.meta.dirname, 'export')
 
 /*
  * Ohne Inhalte: Konten, Sitzungen, Admin-Einstellungen und Bearbeitungssperren hängen an Personen.
+ * Das Impressum enthält eine Privatanschrift und wird auf dem Server direkt im Admin gepflegt.
  * payload_migrations führt der Server selbst, er hat das Schema beim ersten Start per Migration angelegt.
  */
 const skippedTables = [
+  'impressum',
   'users',
   'users_sessions',
   'payload_preferences*',

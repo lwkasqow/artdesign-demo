@@ -113,3 +113,12 @@ export const getStores = cache(async (ids?: number[]) => {
   })
   return docs
 })
+
+/**
+ * Anbieterangaben für Impressum und Datenschutz (Global „impressum“).
+ * null, solange das Global im Admin noch nicht ausgefüllt wurde.
+ */
+export const getImpressum = cache(async () => {
+  const impressum = await (await payload()).findGlobal({ slug: 'impressum', overrideAccess: false, depth: 0 })
+  return impressum.name ? impressum : null
+})

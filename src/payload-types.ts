@@ -99,8 +99,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    impressum: Impressum;
+  };
+  globalsSelect: {
+    impressum: ImpressumSelect<false> | ImpressumSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -699,6 +703,41 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Erscheint auf /impressum und als Verantwortliche Stelle auf /datenschutz.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "impressum".
+ */
+export interface Impressum {
+  id: number;
+  name: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  email: string;
+  /**
+   * Optional. Die E-Mail-Adresse reicht als schneller Kontaktweg.
+   */
+  phone?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "impressum_select".
+ */
+export interface ImpressumSelect<T extends boolean = true> {
+  name?: T;
+  street?: T;
+  postalCode?: T;
+  city?: T;
+  email?: T;
+  phone?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

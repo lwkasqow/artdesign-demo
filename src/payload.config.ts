@@ -12,6 +12,7 @@ import { Offers } from './collections/Offers'
 import { Posts } from './collections/Posts'
 import { Stores } from './collections/Stores'
 import { Users } from './collections/Users'
+import { Impressum } from './globals/Impressum'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -34,6 +35,7 @@ export default buildConfig({
     fallbackLanguage: 'de',
   },
   collections: [Campaigns, Offers, Stores, Posts, Media, Users],
+  globals: [Impressum],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
