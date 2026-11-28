@@ -7,11 +7,14 @@ import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { Media } from '@/components/Media'
 import { PreviewBanner } from '@/components/PreviewBanner'
-import { getCampaignBySlug } from '@/data/queries'
+import { JsonLd } from '@/components/JsonLd'
+import { getCampaignBySlug, getOffersForCampaign } from '@/data/queries'
 import type { Campaign } from '@/payload-types'
 import { getCampaignStatus } from '@/utilities/campaignStatus'
 import { formatDate } from '@/utilities/format'
 import { getServerURL } from '@/utilities/getServerURL'
+import { isIndexable, openGraphDefaults } from '@/utilities/seo'
+import { campaignGraph } from '@/utilities/structuredData'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -24,14 +27,22 @@ const loadCampaign = async (params: Props['params']) => {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { campaign } = await loadCampaign(params)
+  const { campaign, now } = await loadCampaign(params)
   if (!campaign) return {}
 
-  // Ausbau am SEO-Tag: Open-Graph-Bild, JSON-LD, Umgang mit beendeten Aktionen
+  const path = `/aktion/${campaign.slug}`
+  const description = campaign.hero?.subline || campaign.hero?.headline || undefined
+  const ended = getCampaignStatus(campaign, new Date(now)) === 'ended'
+
   return {
     title: campaign.title,
-    description: campaign.hero?.subline || campaign.hero?.headline,
-    alternates: { canonical: `/aktion/${campaign.slug}` },
+    description,
+    alternates: { canonical: path },
+    // Das OG-Bild kommt aus opengraph-image.tsx in diesem Ordner (Next.js fügt es automatisch hinzu)
+    openGraph: { ...openGraphDefaults, title: campaign.title, description, url: path },
+    // Beendete Aktionen bleiben erreichbar (alte Links, Backlinks), sollen aber mit veralteten
+    // Preisen nicht mehr in Suchergebnissen stehen. „follow“: Links darauf zählen weiter.
+    ...(ended && isIndexable() ? { robots: { index: false, follow: true } } : {}),
   }
 }
 
@@ -43,9 +54,12 @@ export default async function CampaignPage({ params }: Props) {
   // In der Live-Vorschau kann ein Entwurf noch unvollständig sein, deshalb überall Fallbacks
   const hero: Partial<Campaign['hero']> = campaign.hero ?? {}
   const hasPeriod = Boolean(campaign.startDate && campaign.endDate)
+  // Dieselbe Abfrage nutzt auch das Angebotsraster; dank cache() nur einmal pro Request
+  const offers = await getOffersForCampaign(campaign.id)
 
   return (
     <>
+      <JsonLd data={campaignGraph({ campaign, offers, includeOffers: status === 'running' })} />
       {draft && <LivePreviewListener serverURL={getServerURL()} />}
       <PreviewBanner path={`/aktion/${campaign.slug}`} />
 

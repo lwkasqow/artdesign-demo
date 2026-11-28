@@ -1,7 +1,20 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { CampaignCard } from '@/components/CampaignCard'
 import { getRunningCampaigns } from '@/data/queries'
+import { openGraphDefaults, SITE_NAME } from '@/utilities/seo'
+
+const description =
+  'Aktuelle Möbel-Aktionen bei Wohnhaus Niederrhein (Demo): Sofas, Betten und Esszimmer zu Aktionspreisen in allen Filialen am Niederrhein.'
+
+export const metadata: Metadata = {
+  // absolute: ohne „| Wohnhaus Niederrhein“-Anhang, der Markenname steht schon drin
+  title: { absolute: `Aktuelle Aktionen | ${SITE_NAME}` },
+  description,
+  alternates: { canonical: '/' },
+  openGraph: { ...openGraphDefaults, title: `Aktuelle Aktionen | ${SITE_NAME}`, description, url: '/' },
+}
 
 export default async function HomePage() {
   // Nur laufende Aktionen: beendete und noch nicht gestartete fallen automatisch heraus

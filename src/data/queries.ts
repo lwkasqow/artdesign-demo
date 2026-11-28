@@ -46,7 +46,21 @@ export const getCampaignBySlug = cache(async (slug: string, draft: boolean) => {
   return docs[0] ?? null
 })
 
-export const getOffersForCampaign = async (campaignId: number, category?: string | null) => {
+/** Für die Sitemap: veröffentlichte Aktionen, die laufen oder noch kommen (beendete sind noindex). */
+export const getIndexableCampaigns = async () => {
+  const { docs } = await (await payload()).find({
+    collection: 'campaigns',
+    overrideAccess: false,
+    where: { endDate: { greater_than_equal: new Date().toISOString() } },
+    select: { slug: true, updatedAt: true, hero: true },
+    depth: 1,
+    limit: 100,
+  })
+  return docs
+}
+
+// cache(): Seite (für JSON-LD) und Angebotsraster-Block fragen dieselben Angebote ab
+export const getOffersForCampaign = cache(async (campaignId: number, category: string | null = null) => {
   const where: Where = { campaign: { equals: campaignId } }
   if (category) where.category = { equals: category }
 
@@ -59,10 +73,10 @@ export const getOffersForCampaign = async (campaignId: number, category?: string
     limit: 100,
   })
   return docs
-}
+})
 
 /** Filialen, optional eingeschränkt auf bestimmte IDs (Filialfinder-Block). */
-export const getStores = async (ids?: number[]) => {
+export const getStores = cache(async (ids?: number[]) => {
   const { docs } = await (await payload()).find({
     collection: 'stores',
     overrideAccess: false,
@@ -72,4 +86,4 @@ export const getStores = async (ids?: number[]) => {
     limit: 100,
   })
   return docs
-}
+})

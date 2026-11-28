@@ -10,7 +10,7 @@ const categoryLabel = (value: string) => offerCategories.find((c) => c.value ===
 
 /** Server-Komponente: lädt die Angebote selbst, der Browser bekommt nur fertiges HTML. */
 export async function OfferGridBlock({ headline, category, campaign, status }: OfferGridBlockProps & BlockContext) {
-  const offers = await getOffersForCampaign(campaign.id, category)
+  const offers = await getOffersForCampaign(campaign.id, category ?? null)
   const ended = status === 'ended'
 
   return (

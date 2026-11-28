@@ -15,7 +15,7 @@ type Props = Pick<StoreFinderBlockProps, 'headline' | 'stores' | 'id'> & {
  */
 export async function StoreFinderBlock({ headline, stores, id, headingLevel = 'h2' }: Props) {
   const ids = (stores ?? []).map((store) => (typeof store === 'number' ? store : store.id))
-  const docs = await getStores(ids)
+  const docs = await getStores(ids.length ? ids : undefined)
 
   const items: StoreListItem[] = docs.map((store) => ({
     id: store.id,
@@ -37,7 +37,8 @@ export async function StoreFinderBlock({ headline, stores, id, headingLevel = 'h
       <Heading id={headingId} className="text-2xl font-bold md:text-3xl">
         {headline || 'Unsere Filialen'}
       </Heading>
-      <StoreList stores={items} />
+      {/* Filialnamen eine Ebene unter der Abschnittsüberschrift: h1 → h2, h2 → h3 */}
+      <StoreList stores={items} itemHeading={headingLevel === 'h1' ? 'h2' : 'h3'} />
     </section>
   )
 }

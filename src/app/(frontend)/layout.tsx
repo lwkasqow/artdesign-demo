@@ -2,9 +2,12 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import React from 'react'
 
+import { JsonLd } from '@/components/JsonLd'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { getServerURL } from '@/utilities/getServerURL'
+import { isIndexable, openGraphDefaults, SITE_NAME } from '@/utilities/seo'
+import { siteGraph } from '@/utilities/structuredData'
 import './styles.css'
 
 /**
@@ -19,13 +22,20 @@ export const dynamic = 'force-dynamic'
 // Wird beim Build heruntergeladen und selbst ausgeliefert: keine Anfrage an Google im Browser
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' })
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getServerURL()),
-  title: {
-    default: 'Wohnhaus Niederrhein (Demo)',
-    template: '%s | Wohnhaus Niederrhein (Demo)',
-  },
-  description: 'Aktionen und Filialen eines erfundenen Möbelhändlers am Niederrhein – Demo-Projekt mit Next.js und Payload CMS.',
+// Funktion statt Objekt: SERVER_URL und SITE_INDEXABLE werden so zur Laufzeit gelesen, nicht beim Build
+export async function generateMetadata(): Promise<Metadata> {
+  const indexable = isIndexable()
+  return {
+    // Basis für alle relativen URLs (Canonical, Open Graph) → absolute URLs mit der echten Domain
+    metadataBase: new URL(getServerURL()),
+    title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+    description:
+      'Aktionen und Filialen eines erfundenen Möbelhändlers am Niederrhein – Demo-Projekt mit Next.js und Payload CMS.',
+    applicationName: SITE_NAME,
+    openGraph: openGraphDefaults,
+    twitter: { card: 'summary_large_image' },
+    robots: { index: indexable, follow: indexable },
+  }
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -38,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Zum Inhalt springen
         </a>
+        <JsonLd data={siteGraph()} />
         <SiteHeader />
         <main id="inhalt" className="flex-1">
           {children}

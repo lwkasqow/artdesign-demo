@@ -34,7 +34,7 @@ const kmFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
  * Entfernung zum eigenen Standort. Ohne JavaScript bleibt die vollständige Liste sichtbar.
  * Bewusst keine eingebettete Karte: spart Ladezeit und Drittanbieter-Anfragen (Datenschutz).
  */
-export function StoreList({ stores }: { stores: StoreListItem[] }) {
+export function StoreList({ stores, itemHeading: ItemHeading }: { stores: StoreListItem[]; itemHeading: 'h2' | 'h3' }) {
   const inputId = useId()
   const [query, setQuery] = useState('')
   const [position, setPosition] = useState<Position | null>(null)
@@ -103,9 +103,13 @@ export function StoreList({ stores }: { stores: StoreListItem[] }) {
 
       <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {visible.map((store) => (
-          <li key={store.id} className="flex flex-col gap-3 rounded-xl border border-sand-200 bg-sand-50 p-5">
+          <li
+            key={store.id}
+            id={`filiale-${store.id}`} // Sprungziel, passt zur @id im JSON-LD
+            className="flex scroll-mt-4 flex-col gap-3 rounded-xl border border-sand-200 bg-sand-50 p-5"
+          >
             <div>
-              <h3 className="font-semibold">{store.name}</h3>
+              <ItemHeading className="font-semibold">{store.name}</ItemHeading>
               {store.distance !== null && (
                 <p className="text-sm text-brand-700">ca. {kmFormat.format(store.distance)} km entfernt</p>
               )}
