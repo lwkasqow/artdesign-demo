@@ -39,31 +39,21 @@ fliegen aus der Sitemap und bekommen `noindex`. Kommende Aktionen kündigen ihre
 ## Architektur
 
 ```mermaid
-flowchart LR
-  Besucher(["Besucher:innen"]) --> Proxy
-  Redaktion(["Redaktion /admin"]) --> Proxy
-
-  subgraph Server["VPS mit Coolify"]
-    Proxy["Traefik<br/>HTTPS, Let's Encrypt"]
-    subgraph App["Container: Next.js 16 standalone"]
-      Frontend["Frontend<br/>Server Components"]
-      Payload["Payload CMS 3<br/>Admin, REST, Local API"]
-      Cache[("Seiten-Cache<br/>(ISR)")]
-    end
-    DB[("PostgreSQL 18")]
-    Media[("Volume /app/media<br/>Bilder")]
+flowchart TB
+  Nutzer(["Besucher:innen und Redaktion"]) --> Proxy["Traefik in Coolify<br/>HTTPS, Let's Encrypt"]
+  subgraph App["Next.js 16 im Container"]
+    Frontend["Frontend<br/>Server Components"] -- "Local API" --> Payload["Payload CMS 3<br/>Admin und API"]
+    Frontend <--> Cache[("Seiten-Cache<br/>ISR")]
+    Payload -. "leert bei Änderungen" .-> Cache
   end
-
   Proxy --> Frontend
   Proxy --> Payload
-  Frontend -- "Local API, im selben Prozess" --> Payload
-  Frontend <--> Cache
-  Payload -- "Hook leert Cache bei Änderungen" --> Cache
-  Payload --> DB
-  Payload --> Media
-
-  GitHub["GitHub"] -- "Push → Webhook" --> Coolify["Coolify baut das Image"] --> App
-  WordPress["WordPress (lokal, Docker)"] -- "REST-API" --> Migration["Migrationsskript"] --> Payload
+  Payload --> DB[("PostgreSQL 18")]
+  Payload --> Media[("Volume<br/>/app/media")]
+  GitHub["Push auf GitHub"] -- "Webhook" --> Coolify["Coolify baut<br/>das Image"]
+  Coolify -.-> App
+  WordPress["WordPress<br/>lokal in Docker"] -- "REST-API" --> Migration["Migrations-<br/>skript"]
+  Migration -.-> Payload
 ```
 
 - **Ein Prozess für alles:** Payload läuft innerhalb von Next.js. Das Frontend fragt Daten über die Local API ab,
