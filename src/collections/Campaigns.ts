@@ -8,6 +8,7 @@ import { OfferGridBlock } from '@/blocks/OfferGrid/config'
 import { StoreFinderBlock } from '@/blocks/StoreFinder/config'
 import { livePreview, previewURL } from '@/utilities/livePreview'
 import { slugify } from '@/utilities/slugify'
+import { revalidateCampaignPagesAfterChange, revalidateCampaignPagesAfterDelete } from '@/hooks/revalidateCampaignPages'
 
 const dateAdmin = {
   date: { pickerAppearance: 'dayAndTime' as const, displayFormat: 'dd.MM.yyyy HH:mm' },
@@ -33,6 +34,11 @@ export const Campaigns: CollectionConfig = {
     // Entwürfe mit Autosave: Grundlage für die Live-Vorschau im Admin
     drafts: { autosave: { interval: 375 } },
     maxPerDoc: 25,
+  },
+  // Aktionsseiten kommen aus dem Cache: nach Änderungen neu rendern
+  hooks: {
+    afterChange: [revalidateCampaignPagesAfterChange],
+    afterDelete: [revalidateCampaignPagesAfterDelete],
   },
   fields: [
     { name: 'title', type: 'text', label: 'Titel', required: true },

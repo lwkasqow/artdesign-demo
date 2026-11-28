@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access'
+import { revalidateCampaignPagesAfterChange, revalidateCampaignPagesAfterDelete } from '@/hooks/revalidateCampaignPages'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -19,6 +20,11 @@ export const Stores: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  // Aktionsseiten kommen aus dem Cache: nach Änderungen neu rendern
+  hooks: {
+    afterChange: [revalidateCampaignPagesAfterChange],
+    afterDelete: [revalidateCampaignPagesAfterDelete],
   },
   fields: [
     { name: 'name', type: 'text', label: 'Name', required: true },

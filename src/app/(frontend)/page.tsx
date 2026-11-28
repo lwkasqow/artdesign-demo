@@ -5,6 +5,9 @@ import { CampaignCard } from '@/components/CampaignCard'
 import { getRunningCampaigns } from '@/data/queries'
 import { openGraphDefaults, SITE_NAME } from '@/utilities/seo'
 
+// Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
+export const dynamic = 'force-dynamic'
+
 const description =
   'Aktuelle Möbel-Aktionen bei Wohnhaus Niederrhein (Demo): Sofas, Betten und Esszimmer zu Aktionspreisen in allen Filialen am Niederrhein.'
 

@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import { LegalContact } from '@/components/LegalContact'
 import { getImpressum } from '@/data/queries'
 
+// Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Datenschutz',
   alternates: { canonical: '/datenschutz' },

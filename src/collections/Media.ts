@@ -2,6 +2,7 @@ import path from 'path'
 import type { CollectionConfig } from 'payload'
 
 import { anyone, authenticated } from '@/access'
+import { revalidateCampaignPagesAfterChange, revalidateCampaignPagesAfterDelete } from '@/hooks/revalidateCampaignPages'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -17,6 +18,11 @@ export const Media: CollectionConfig = {
     staticDir: path.resolve(process.cwd(), 'media'),
     mimeTypes: ['image/*'],
     focalPoint: true,
+  },
+  // Aktionsseiten kommen aus dem Cache: nach Änderungen neu rendern
+  hooks: {
+    afterChange: [revalidateCampaignPagesAfterChange],
+    afterDelete: [revalidateCampaignPagesAfterDelete],
   },
   fields: [
     {

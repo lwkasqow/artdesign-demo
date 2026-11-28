@@ -2,6 +2,7 @@ import type { CollectionConfig, NumberFieldSingleValidation } from 'payload'
 
 import { anyone, authenticated } from '@/access'
 import { offerCategories } from '@/fields/offerCategories'
+import { revalidateCampaignPagesAfterChange, revalidateCampaignPagesAfterDelete } from '@/hooks/revalidateCampaignPages'
 
 export const Offers: CollectionConfig = {
   slug: 'offers',
@@ -16,6 +17,11 @@ export const Offers: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  // Aktionsseiten kommen aus dem Cache: nach Änderungen neu rendern
+  hooks: {
+    afterChange: [revalidateCampaignPagesAfterChange],
+    afterDelete: [revalidateCampaignPagesAfterDelete],
   },
   fields: [
     { name: 'name', type: 'text', label: 'Produktname', required: true },

@@ -4,6 +4,9 @@ import { PostCard } from '@/components/PostCard'
 import { getPosts } from '@/data/queries'
 import { openGraphDefaults } from '@/utilities/seo'
 
+// Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
+export const dynamic = 'force-dynamic'
+
 const title = 'Ratgeber: Wohnideen und Tipps'
 const description =
   'Wohnideen, Kaufberatung und Pflegetipps von Wohnhaus Niederrhein (Demo): vom Sofakauf bis zum kleinen Schlafzimmer.'

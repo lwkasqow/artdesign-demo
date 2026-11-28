@@ -6,6 +6,9 @@ import { getStores } from '@/data/queries'
 import { openGraphDefaults } from '@/utilities/seo'
 import { storesGraph } from '@/utilities/structuredData'
 
+// Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
+export const dynamic = 'force-dynamic'
+
 const title = 'Filialen und Öffnungszeiten'
 
 export async function generateMetadata(): Promise<Metadata> {

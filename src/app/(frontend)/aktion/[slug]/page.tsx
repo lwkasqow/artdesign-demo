@@ -18,6 +18,19 @@ import { campaignGraph } from '@/utilities/structuredData'
 
 type Props = { params: Promise<{ slug: string }> }
 
+/*
+ * Aktionsseiten kommen aus dem Cache (Incremental Static Regeneration), statt bei jedem Aufruf
+ * Aktion, Angebote und Filialen neu abzufragen und zu rendern:
+ * - generateStaticParams liefert keine Slugs: Beim Build wird nichts vorgerendert (dort gibt es
+ *   keine Datenbank). Jede Aktion wird beim ersten Aufruf gerendert und dann aus dem Cache geliefert.
+ * - revalidate = 60: spätestens nach einer Minute neu gerendert, damit „läuft“, „beendet“ und
+ *   „startet am“ zur Uhrzeit passen.
+ * - Änderungen im CMS leeren den Cache sofort (src/hooks/revalidateCampaignPages.ts).
+ * - Im Draft Mode (Live-Vorschau) rendert Next.js am Cache vorbei, Redakteur:innen sehen Entwürfe.
+ */
+export const revalidate = 60
+export const generateStaticParams = async (): Promise<Array<{ slug: string }>> => []
+
 // Seit Next.js 15 sind params ein Promise und müssen erst aufgelöst werden.
 // `now` wird hier einmal bestimmt (nicht beim Rendern), damit Komponenten rein bleiben.
 const loadCampaign = async (params: Props['params']) => {

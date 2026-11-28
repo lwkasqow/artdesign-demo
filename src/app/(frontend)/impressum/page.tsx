@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import { LegalContact } from '@/components/LegalContact'
 import { getImpressum } from '@/data/queries'
 
+// Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
+export const dynamic = 'force-dynamic'
+
 /*
  * Pflichtseiten nie in den Suchindex, auch nicht bei SITE_INDEXABLE=true:
  * Sie enthalten eine Privatanschrift und haben für Suchende keinen Nutzen.

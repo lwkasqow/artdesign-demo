@@ -15,6 +15,9 @@ import { getServerURL } from '@/utilities/getServerURL'
 import { openGraphDefaults } from '@/utilities/seo'
 import { postGraph } from '@/utilities/structuredData'
 
+// Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
+export const dynamic = 'force-dynamic'
+
 type Props = { params: Promise<{ slug: string }> }
 
 const loadPost = async (params: Props['params']) => {

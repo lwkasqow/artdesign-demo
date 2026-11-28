@@ -10,14 +10,13 @@ import { isIndexable, openGraphDefaults, SITE_NAME } from '@/utilities/seo'
 import { siteGraph } from '@/utilities/structuredData'
 import './styles.css'
 
-/**
- * Alle Frontend-Seiten werden pro Request gerendert:
- * - Ob eine Aktion läuft, hängt von der aktuellen Uhrzeit ab.
- * - Änderungen im CMS sollen sofort sichtbar sein, ohne Cache-Invalidierung.
- * - Der Docker-Build braucht so keine Datenbank (nichts wird beim Build vorgerendert).
- * Bei dieser Datenmenge dauert eine Abfrage über die Local API nur Millisekunden.
+/*
+ * Wie oft gerendert wird, legt jede Seite selbst fest:
+ * - Aktionsseiten kommen aus dem Cache (ISR), siehe aktion/[slug]/page.tsx. Sie sind die größten
+ *   Seiten und brauchen die meisten Abfragen; auf dem Server spart das spürbar Antwortzeit.
+ * - Alle anderen Seiten setzen `dynamic = 'force-dynamic'` und werden pro Request gerendert.
+ *   Sie sind klein, und so wird beim Docker-Build nichts vorgerendert (dort gibt es keine Datenbank).
  */
-export const dynamic = 'force-dynamic'
 
 // Wird beim Build heruntergeladen und selbst ausgeliefert: keine Anfrage an Google im Browser
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' })
