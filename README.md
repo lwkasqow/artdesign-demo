@@ -8,7 +8,8 @@ deployt über Coolify auf einem eigenen Server. Dazu eine Migration von Beiträg
 > Firma, Filialen, Produkte und Preise sind ausgedacht. Die Seite ist deshalb auf `noindex` gestellt und erscheint
 > nicht in Suchmaschinen. Es gibt keinen Shop und nichts zu kaufen.
 
-Entstanden als Arbeitsprobe für eine Bewerbung als Fullstack-Entwickler (Next.js, TypeScript, Payload, Coolify).
+Entstanden als Arbeitsprobe für eine Bewerbung. Den gesamten Code hat Claude Code geschrieben, siehe
+[So habe ich mit Claude Code gearbeitet](#so-habe-ich-mit-claude-code-gearbeitet).
 
 ## Inhalt
 
@@ -250,7 +251,7 @@ einen erfundenen Händler nicht gibt. Der Ratgeber-Artikel ist als „Artikel“
 ## So habe ich mit Claude Code gearbeitet
 
 Das Projekt ist mit **Claude Code** (Anthropic) entstanden. Ausgangspunkt war ein Briefing mit festem Umfang,
-Abbruchkriterien und Zeitplan. Claude Code hat den Großteil des Codes geschrieben, recherchiert, gemessen und den
+Abbruchkriterien und Zeitplan. Claude Code hat den gesamten Code geschrieben, recherchiert, gemessen und den
 Server eingerichtet. Die Entscheidungen lagen bei mir.
 
 **Aufgabenteilung**
