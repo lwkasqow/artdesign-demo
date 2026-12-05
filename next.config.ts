@@ -4,6 +4,7 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { legacySource } from './src/migration/legacySource'
 import type { LegacyRedirect } from './src/migration/types'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -18,12 +19,6 @@ const redirectsFile = path.join(dirname, 'src/migration/redirects.json')
 const legacyRedirects: LegacyRedirect[] = existsSync(redirectsFile)
   ? JSON.parse(readFileSync(redirectsFile, 'utf8'))
   : []
-
-/**
- * Alte Pfade wörtlich nehmen: Zeichen wie : ( ) * + ? haben in Next.js-Pfaden eine Sonderbedeutung.
- * Das abschließende „/“ wird optional ({/}?), damit auch Links ohne Schrägstrich ankommen.
- */
-const legacySource = (from: string) => `${from.replace(/\/$/, '').replace(/[:()*+?{}]/g, '\\$&')}{/}?`
 
 const nextConfig: NextConfig = {
   // Erzeugt .next/standalone mit minimalem Node-Server, siehe Dockerfile

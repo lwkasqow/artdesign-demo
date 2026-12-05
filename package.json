@@ -1,7 +1,7 @@
 {
   "name": "artdesign-demo",
   "version": "1.0.0",
-  "description": "A blank template to get started with Payload 3.0",
+  "description": "Aktionsseiten für einen erfundenen Möbelhändler: Next.js, Payload CMS 3, WordPress-Migration, Coolify",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -16,12 +16,14 @@
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
-    "test": "npm run test:int && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:int && npm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
-    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts --project int",
+    "test:unit": "vitest run --config ./vitest.config.mts --project unit",
     "wp:seed": "tsx wordpress/generate-images.ts && docker compose -f wordpress/docker-compose.yml run --rm cli",
     "wp:up": "docker compose -f wordpress/docker-compose.yml up -d",
-    "wp:reset": "docker compose -f wordpress/docker-compose.yml down -v"
+    "wp:reset": "docker compose -f wordpress/docker-compose.yml down -v",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",
