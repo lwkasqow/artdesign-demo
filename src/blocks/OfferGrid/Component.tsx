@@ -9,8 +9,8 @@ import type { BlockContext } from '../types'
 const categoryLabel = (value: string) => offerCategories.find((c) => c.value === value)?.label as string
 
 /** Server-Komponente: lädt die Angebote selbst, der Browser bekommt nur fertiges HTML. */
-export async function OfferGridBlock({ headline, category, campaign, status }: OfferGridBlockProps & BlockContext) {
-  const offers = await getOffersForCampaign(campaign.id, category ?? null)
+export async function OfferGridBlock({ headline, category, campaign, status, draft }: OfferGridBlockProps & BlockContext) {
+  const offers = await getOffersForCampaign(campaign.id, category ?? null, draft)
   const ended = status === 'ended'
 
   return (

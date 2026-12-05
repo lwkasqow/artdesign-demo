@@ -68,7 +68,7 @@ export default async function CampaignPage({ params }: Props) {
   const hero: Partial<Campaign['hero']> = campaign.hero ?? {}
   const hasPeriod = Boolean(campaign.startDate && campaign.endDate)
   // Dieselbe Abfrage (id, null) nutzt auch das Angebotsraster ohne Kategorie; dank cache() nur einmal pro Request
-  const offers = await getOffersForCampaign(campaign.id, null)
+  const offers = await getOffersForCampaign(campaign.id, null, draft)
 
   return (
     <>
@@ -118,7 +118,7 @@ export default async function CampaignPage({ params }: Props) {
         </div>
       )}
 
-      <RenderBlocks blocks={campaign.layout} campaign={campaign} status={status} now={now} />
+      <RenderBlocks blocks={campaign.layout} campaign={campaign} status={status} now={now} draft={draft} />
     </>
   )
 }

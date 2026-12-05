@@ -7,4 +7,6 @@ export type BlockContext = {
   status: CampaignStatus
   /** Zeitpunkt des Requests (ms). Einmal bestimmt, damit alle Blöcke mit derselben Zeit rechnen. */
   now: number
+  /** Live-Vorschau: Blöcke lesen auch Daten, die Besucher:innen noch nicht sehen dürfen. */
+  draft: boolean
 }

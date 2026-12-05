@@ -1,6 +1,6 @@
 import type { CollectionConfig, NumberFieldSingleValidation } from 'payload'
 
-import { anyone, authenticated } from '@/access'
+import { authenticated, campaignPublishedOrAuthenticated } from '@/access'
 import { offerCategories } from '@/fields/offerCategories'
 import { revalidateCampaignPagesAfterChange, revalidateCampaignPagesAfterDelete } from '@/hooks/revalidateCampaignPages'
 
@@ -13,7 +13,8 @@ export const Offers: CollectionConfig = {
     listSearchableFields: ['name'],
   },
   access: {
-    read: anyone,
+    // Nicht „anyone“: Angebote unveröffentlichter Aktionen bleiben bis zur Veröffentlichung verborgen
+    read: campaignPublishedOrAuthenticated,
     create: authenticated,
     update: authenticated,
     delete: authenticated,

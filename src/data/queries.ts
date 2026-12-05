@@ -65,14 +65,18 @@ export const getIndexableCampaigns = async () => {
  * rufen beide mit (id, null) auf und lösen so nur eine Abfrage aus. Deshalb hat `category` keinen
  * Standardwert: (id) und (id, null) wären für cache() zwei verschiedene Aufrufe.
  * Filtert ein Raster nach Kategorie, ist das bewusst eine eigene Abfrage.
+ *
+ * Besucher:innen sehen nur Angebote veröffentlichter Aktionen (Zugriffsregel in src/access).
+ * Im Draft Mode (Live-Vorschau, nur für Eingeloggte) gilt die Regel nicht, sonst zeigte die
+ * Vorschau einer Aktion im Entwurf kein einziges Angebot.
  */
-export const getOffersForCampaign = cache(async (campaignId: number, category: string | null) => {
+export const getOffersForCampaign = cache(async (campaignId: number, category: string | null, draft: boolean) => {
   const where: Where = { campaign: { equals: campaignId } }
   if (category) where.category = { equals: category }
 
   const { docs } = await (await payload()).find({
     collection: 'offers',
-    overrideAccess: false,
+    overrideAccess: draft,
     where,
     sort: 'createdAt',
     depth: 1,
