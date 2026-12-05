@@ -13,7 +13,7 @@ import { getPostBySlug } from '@/data/queries'
 import { formatDate } from '@/utilities/format'
 import { getServerURL } from '@/utilities/getServerURL'
 import { openGraphDefaults } from '@/utilities/seo'
-import { postGraph } from '@/utilities/structuredData'
+import { postGraph, postModifiedAt } from '@/utilities/structuredData'
 
 // Pro Request gerendert, immer der aktuelle Stand aus dem CMS (Begründung in layout.tsx)
 export const dynamic = 'force-dynamic'
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: post.excerpt,
       url: path,
       publishedTime: post.publishedAt,
-      modifiedTime: post.updatedAt,
+      modifiedTime: postModifiedAt(post),
       section: categoryLabel(post.category),
     },
   }

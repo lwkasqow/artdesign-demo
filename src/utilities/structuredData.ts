@@ -164,6 +164,12 @@ export const storesGraph = (stores: Store[]): Graph => ({
   ),
 })
 
+/**
+ * Letzte inhaltliche Änderung eines Beitrags: bei migrierten Beiträgen die aus WordPress, sonst die letzte
+ * Bearbeitung (src/hooks/setPostModifiedAt.ts). updatedAt nur als Rückfall für Beiträge ohne den Wert.
+ */
+export const postModifiedAt = (post: Pick<Post, 'modifiedAt' | 'updatedAt'>): string => post.modifiedAt ?? post.updatedAt
+
 /** Breadcrumb und Artikel (BlogPosting) für einen Ratgeber-Beitrag. */
 export const postGraph = (post: Post): Graph => {
   const pageURL = absoluteURL(`/ratgeber/${post.slug}`)
@@ -185,7 +191,7 @@ export const postGraph = (post: Post): Graph => {
     mainEntityOfPage: pageURL,
     image: mediaURL(post.heroImage),
     datePublished: post.publishedAt,
-    dateModified: post.updatedAt,
+    dateModified: postModifiedAt(post),
     inLanguage: 'de-DE',
     articleSection: postCategories.find((c) => c.value === post.category)?.label as string | undefined,
     // Kein Personen-Autor: Die Beiträge stammen von der Redaktion des Händlers

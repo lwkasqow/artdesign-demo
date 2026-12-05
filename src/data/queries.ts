@@ -91,7 +91,16 @@ export const getPosts = cache(async () => {
     collection: 'posts',
     overrideAccess: false,
     sort: '-publishedAt',
-    select: { title: true, slug: true, publishedAt: true, category: true, heroImage: true, excerpt: true, updatedAt: true },
+    select: {
+      title: true,
+      slug: true,
+      publishedAt: true,
+      modifiedAt: true,
+      category: true,
+      heroImage: true,
+      excerpt: true,
+      updatedAt: true,
+    },
     depth: 1,
     limit: 100,
   })

@@ -320,6 +320,7 @@ export interface Post {
   generateSlug?: boolean | null;
   slug: string;
   publishedAt: string;
+  modifiedAt?: string | null;
   category?: ('wohnideen' | 'kaufberatung' | 'pflegetipps' | 'neuigkeiten') | null;
   heroImage?: (number | null) | Media;
   /**
@@ -609,6 +610,7 @@ export interface PostsSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   publishedAt?: T;
+  modifiedAt?: T;
   category?: T;
   heroImage?: T;
   excerpt?: T;

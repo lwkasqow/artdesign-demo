@@ -12,6 +12,8 @@ export type WPPost = {
   /** Öffentliche URL, z. B. http://localhost:8080/2024/03/sofa-kaufen-ratgeber/ */
   link: string
   date_gmt: string
+  /** Letzte Änderung in WordPress, UTC ohne Zeitzonen-Angabe, z. B. 2024-03-18T09:12:00 */
+  modified_gmt: string
   title: Rendered
   excerpt: Rendered
   content: Rendered

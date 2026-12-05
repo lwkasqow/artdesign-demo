@@ -72,6 +72,7 @@ src/
 ├── blocks/                Die fünf Blöcke: Konfiguration fürs CMS + React-Komponente
 ├── collections/           Aktionen, Angebote, Filialen, Ratgeber, Bilder, Benutzer
 ├── globals/               Impressum (Anbieterangaben)
+├── hooks/                 „Zuletzt geändert“ von Ratgeber-Beiträgen
 ├── data/queries.ts        Alle Datenbankabfragen des Frontends
 ├── utilities/             SEO, JSON-LD, Datumsformate, Aktionsstatus
 ├── migration/             WordPress → Payload, inkl. redirects.json
@@ -139,7 +140,8 @@ Was das Skript (`src/migration/`) macht:
 1. Holt Beiträge, Seiten, Kategorien und Bilder über die REST-API, mit Seitenweise-Abruf.
 2. Wandelt das HTML in Payloads Rich-Text-Format (Lexical) um. Bilder im Text werden als Uploads übernommen,
    samt Bildunterschrift. Fehlt ein Alternativtext, wird die Bildunterschrift genutzt und eine Warnung ausgegeben.
-3. Schreibt interne Links auf die neuen Adressen um.
+3. Schreibt interne Links auf die neuen Adressen um. Veröffentlichungs- und Änderungsdatum kommen aus WordPress,
+   damit `dateModified` nicht das Datum der Migration zeigt.
 4. Ist wiederholbar: Ein zweiter Lauf aktualisiert, statt Duplikate anzulegen (Abgleich über die WordPress-ID).
 5. Schreibt `src/migration/redirects.json`. Next.js liest die Datei beim Start und leitet jede alte Adresse
    mit **301** in einem Schritt weiter, zum Beispiel `/2024/03/sofa-kaufen-ratgeber/` → `/ratgeber/sofa-kaufen-ratgeber`.

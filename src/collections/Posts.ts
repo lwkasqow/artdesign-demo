@@ -3,6 +3,7 @@ import { type CollectionConfig, slugField } from 'payload'
 
 import { authenticated, publishedOrAuthenticated } from '@/access'
 import { postCategories } from '@/fields/postCategories'
+import { setPostModifiedAt } from '@/hooks/setPostModifiedAt'
 import { livePreview, previewURL } from '@/utilities/livePreview'
 import { slugify } from '@/utilities/slugify'
 
@@ -31,6 +32,9 @@ export const Posts: CollectionConfig = {
     maxPerDoc: 25,
   },
   defaultSort: '-publishedAt',
+  hooks: {
+    beforeChange: [setPostModifiedAt],
+  },
   fields: [
     { name: 'title', type: 'text', label: 'Titel', required: true },
     slugField({
@@ -46,6 +50,17 @@ export const Posts: CollectionConfig = {
       index: true,
       defaultValue: () => new Date().toISOString(),
       admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' } },
+    },
+    {
+      // Wird automatisch gesetzt (src/hooks/setPostModifiedAt.ts), bei migrierten Beiträgen aus WordPress
+      name: 'modifiedAt',
+      type: 'date',
+      label: 'Zuletzt geändert',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd.MM.yyyy HH:mm' },
+      },
     },
     { name: 'category', type: 'select', label: 'Kategorie', options: postCategories, admin: { position: 'sidebar' } },
     // Kein Pflichtfeld: Alte WordPress-Beiträge haben nicht immer ein Beitragsbild

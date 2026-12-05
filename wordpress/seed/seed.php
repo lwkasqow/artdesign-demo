@@ -174,6 +174,7 @@ $posts = [
         'slug' => 'massivholztisch-pflegen',
         'title' => 'Massivholztisch richtig pflegen',
         'date' => '2023-05-16 10:15:00',
+        'modified' => '2024-06-03 08:40:00',
         'category' => 'pflegetipps',
         'excerpt' => 'Geölt oder lackiert? So bleibt Ihr Esstisch aus Massivholz viele Jahre schön – mit wenig Aufwand.',
         'image' => ['esstisch.jpg', 'Illustration: Esstisch aus Eiche mit zwei Stühlen'],
@@ -216,6 +217,7 @@ $posts = [
         'slug' => 'sofa-kaufen-ratgeber',
         'title' => 'Sofa kaufen: Darauf sollten Sie achten',
         'date' => '2024-03-05 11:00:00',
+        'modified' => '2025-02-10 14:20:00',
         'category' => 'kaufberatung',
         'excerpt' => 'Größe, Sitzhöhe, Bezug: Unser Ratgeber zeigt, worauf es beim Sofakauf ankommt, damit Sie lange bequem sitzen.',
         'image' => ['sofa-ratgeber.jpg', 'Illustration: Dreisitzer-Sofa in Taupe'],
@@ -278,6 +280,17 @@ foreach ($posts as $post) {
 
     // Inhalt erst jetzt, weil er die IDs und URLs der Bilder braucht
     must(wp_update_post(['ID' => $id, 'post_content' => implode("\n\n", ($post['content'])($images))], true));
+
+    // wp_update_post setzt „Zuletzt geändert“ auf jetzt. Wie auf einer echten Seite soll das Datum zum Beitrag
+    // passen: das Veröffentlichungsdatum oder, falls angegeben, der Tag der letzten Überarbeitung.
+    // Die Migration übernimmt es als dateModified (src/hooks/setPostModifiedAt.ts).
+    $modified = $post['modified'] ?? $post['date'];
+    $GLOBALS['wpdb']->update(
+        $GLOBALS['wpdb']->posts,
+        ['post_modified' => $modified, 'post_modified_gmt' => get_gmt_from_date($modified)],
+        ['ID' => $id],
+    );
+    clean_post_cache($id);
     WP_CLI::log("Beitrag angelegt: " . get_permalink($id));
 }
 

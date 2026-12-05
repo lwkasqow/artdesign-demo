@@ -3,6 +3,7 @@ import type { MetadataRoute } from 'next'
 import { getIndexableCampaigns, getPosts } from '@/data/queries'
 import type { Media } from '@/payload-types'
 import { absoluteURL } from '@/utilities/seo'
+import { postModifiedAt } from '@/utilities/structuredData'
 
 /**
  * /sitemap.xml – dynamisch, weil Aktionen im CMS dazukommen und enden.
@@ -31,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...posts.map((post) => ({
       url: absoluteURL(`/ratgeber/${post.slug}`),
-      lastModified: post.updatedAt,
+      lastModified: postModifiedAt(post),
       changeFrequency: 'monthly' as const,
       priority: 0.5,
       images: mediaURLs(post.heroImage),

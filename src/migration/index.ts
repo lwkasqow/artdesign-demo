@@ -173,6 +173,8 @@ for (const post of posts) {
     title,
     slug: newSlug(post.slug),
     publishedAt: new Date(`${post.date_gmt}Z`).toISOString(),
+    // Letzte Änderung aus WordPress statt Migrationsdatum; der Hook übernimmt es wegen context.migration
+    modifiedAt: new Date(`${post.modified_gmt}Z`).toISOString(),
     category: category && knownCategories.has(category) ? (category as Post['category']) : null,
     heroImage,
     excerpt: toExcerpt(post.excerpt.rendered),
@@ -185,11 +187,12 @@ for (const post of posts) {
     docs: [existing],
   } = await payload.find({ collection: 'posts', where: { 'wordpress.postId': { equals: post.id } }, limit: 1, depth: 0 })
 
+  // context.migration: setPostModifiedAt übernimmt modifiedAt aus WordPress, statt es auf jetzt zu setzen
   if (existing) {
-    await payload.update({ collection: 'posts', id: existing.id, data })
+    await payload.update({ collection: 'posts', id: existing.id, data, context: { migration: true } })
     updated++
   } else {
-    await payload.create({ collection: 'posts', data })
+    await payload.create({ collection: 'posts', data, context: { migration: true } })
     created++
   }
   log(`${existing ? 'aktualisiert' : 'angelegt'}: ${oldPath(post.link)} → /ratgeber/${data.slug}`)
