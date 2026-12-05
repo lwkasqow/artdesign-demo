@@ -11,7 +11,9 @@ deployt über Coolify auf einem eigenen Server. Dazu eine Migration von Beiträg
 > nicht in Suchmaschinen. Es gibt keinen Shop und nichts zu kaufen.
 
 Entstanden als Arbeitsprobe für eine Bewerbung. Den gesamten Code hat Claude Code geschrieben, siehe
-[So habe ich mit Claude Code gearbeitet](#so-habe-ich-mit-claude-code-gearbeitet).
+[So habe ich mit Claude Code gearbeitet](#so-habe-ich-mit-claude-code-gearbeitet). Ausgangspunkt war ein
+[Briefing](docs/briefing.md); jedes Abnahmekriterium ist in [docs/abnahme.md](docs/abnahme.md) belegt, und was eine
+unabhängige Prüfung gefunden hat, steht in [docs/pruefung.md](docs/pruefung.md).
 
 ## Inhalt
 
@@ -33,7 +35,7 @@ Entstanden als Arbeitsprobe für eine Bewerbung. Den gesamten Code hat Claude Co
 | Inhalte selbst pflegen mit Payload CMS | Redakteur:innen bauen Aktionsseiten aus fünf Blöcken (Hero, Angebotsraster, Countdown, Filialfinder, FAQ), mit Entwürfen und Live-Vorschau |
 | Alte WordPress-Seiten migrieren | Skript holt Beiträge über die WordPress-REST-API, übernimmt Texte, Bilder und interne Links nach Payload und erzeugt 301-Weiterleitungen für alle alten Adressen |
 | Deployment über Coolify | Docker-Image, Postgres, Bilder-Volume, HTTPS, automatisches Deployment bei jedem Push |
-| Technische SEO | Metadaten und Open-Graph-Bilder pro Seite, JSON-LD (Produkte mit Angeboten, Filialen, FAQ, Artikel, Brotkrumen), Sitemap, robots.txt, Lighthouse mobil 99–100 |
+| Technische SEO | Metadaten und Open-Graph-Bilder pro Seite, JSON-LD (Produkte mit Angeboten, Filialen, FAQ, Artikel, Brotkrumen), Sitemap, robots.txt, Lighthouse mobil 98–100 (SEO 100 nur in der indexierbaren Messung, siehe [Messwerte](#messwerte)) |
 
 **Seiten:** Startseite mit laufenden Aktionen, Aktionsseite `/aktion/[slug]`, Filialen, Ratgeber (aus WordPress
 übernommen), Impressum und Datenschutz. Beendete Aktionen bleiben erreichbar, zeigen einen Hinweis und graue Preise,
@@ -236,7 +238,8 @@ Coolify baut direkt auf dem Server, während Coolify, Postgres und die laufende 
 
 ## Messwerte
 
-Google PageSpeed Insights, mobil (Moto G Power, langsames 4G), 28.11.2026. SEO gemessen mit `SITE_INDEXABLE=true`:
+Google PageSpeed Insights, mobil (Moto G Power, langsames 4G), 28.11.2026. SEO 100 nur in der Messung mit
+`SITE_INDEXABLE=true`; im Normalbetrieb ist die Demo auf `noindex` gestellt, dann zeigt Lighthouse bei SEO 69:
 
 | Seite | Performance | Barrierefreiheit | Best Practices | SEO | LCP |
 |---|---|---|---|---|---|
@@ -247,6 +250,10 @@ Google PageSpeed Insights, mobil (Moto G Power, langsames 4G), 28.11.2026. SEO g
 | Filialen | 100 | 100 | 100 | 100 | 0,8 s |
 
 „–“: nur mit `noindex` gemessen. Dort fehlt einzig der Punkt „Seite darf indexiert werden“.
+
+Nach der Umstellung der Aktionsseite auf Rendern pro Aufruf (05.12.2026): Performance 99, Barrierefreiheit 100,
+Best Practices 100, LCP 2,0 s. Eine unabhängige Prüfung am 04.12. maß mobil 98–100. Details und Bedingungen:
+[docs/abnahme.md](docs/abnahme.md#lighthouse).
 
 **Rich-Results-Test:** Die Aktionsseite liefert 18 gültige Elemente (Produkt-Snippets, Händlereinträge,
 Navigationspfade, Karussell). Offen sind nur optionale Felder wie Marke, Versandkosten und Rückgaberegeln, die es für
@@ -270,6 +277,7 @@ Server eingerichtet. Die Entscheidungen lagen bei mir.
 - Nichts gilt als fertig, bevor es geprüft ist:
   - Produktions-Image ohne Datenbank bauen.
   - Typprüfung und Linter.
+  - Unit-, Integrations- und E2E-Tests; Lint, Typprüfung, Unit- und Integrationstests zusätzlich in der CI (seit 05.12.).
   - Weiterleitungen mit `curl` prüfen.
   - Lighthouse und Rich-Results-Test.
   - Den kompletten Ablauf aus Migration, Inhalts-Export und Import einmal lokal gegen eine leere Datenbank durchspielen.
@@ -282,8 +290,14 @@ Server eingerichtet. Die Entscheidungen lagen bei mir.
 - Ein Feld namens `id` in einer Payload-Gruppe bekam keine Datenbankspalte, weil Payload den Namen reserviert. Es heißt jetzt `postId`.
 - Alte WordPress-Adressen liefen zuerst über zwei Weiterleitungen statt einer. Ursache war die eingebaute Schrägstrich-Regel von Next.js.
 
+**Was eine unabhängige Prüfung gefunden hat:** Am 04.12. habe ich das Repo von einem frischen Agenten ohne Vorwissen
+blind prüfen lassen. Er fand ein Datenleck in der Angebots-API, die veraltete Aktionsseite aus dem Cache und Tests, die
+nur Vorlagen-Reste waren. Meine eigenen Prüfungen hatten das übersehen. Was genau, warum und wie es behoben ist:
+[docs/pruefung.md](docs/pruefung.md).
+
 **Was ich daraus mitnehme:** Mit einem KI-Assistenten geht vieles schneller. Er liegt aber auch mit voller
-Überzeugung daneben. Deshalb gehört zu jeder Änderung ein Test, der zeigen kann, dass sie *nicht* funktioniert.
+Überzeugung daneben. Deshalb gehört zu jeder Änderung ein Test, der zeigen kann, dass sie *nicht* funktioniert, und
+vor der Abgabe eine Prüfung durch jemanden, der nicht mitgebaut hat.
 
 ## Grenzen und nächste Schritte
 
