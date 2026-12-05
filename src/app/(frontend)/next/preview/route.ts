@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 
+import { internalPath } from '@/utilities/internalPath'
+
 /**
  * Schaltet den Draft Mode ein und leitet auf die Vorschau-Seite weiter.
  * Aufgerufen vom Payload-Admin (Live-Vorschau und „Vorschau“-Button).
@@ -18,9 +20,9 @@ export async function GET(request: NextRequest) {
     return new Response('Die Vorschau ist nur für eingeloggte Redakteur:innen verfügbar.', { status: 403 })
   }
 
-  // Nur interne Pfade, sonst ließe sich die Route als offene Weiterleitung missbrauchen
-  const path = request.nextUrl.searchParams.get('path') ?? '/'
-  if (!path.startsWith('/') || path.startsWith('//')) {
+  // Nur Pfade auf dieser Website, sonst ließe sich die Route als offene Weiterleitung missbrauchen
+  const path = internalPath(request.nextUrl.searchParams.get('path') ?? '/')
+  if (!path) {
     return new Response('Ungültiger Pfad.', { status: 400 })
   }
 
