@@ -67,8 +67,8 @@ export default async function CampaignPage({ params }: Props) {
   // In der Live-Vorschau kann ein Entwurf noch unvollständig sein, deshalb überall Fallbacks
   const hero: Partial<Campaign['hero']> = campaign.hero ?? {}
   const hasPeriod = Boolean(campaign.startDate && campaign.endDate)
-  // Dieselbe Abfrage nutzt auch das Angebotsraster; dank cache() nur einmal pro Request
-  const offers = await getOffersForCampaign(campaign.id)
+  // Dieselbe Abfrage (id, null) nutzt auch das Angebotsraster ohne Kategorie; dank cache() nur einmal pro Request
+  const offers = await getOffersForCampaign(campaign.id, null)
 
   return (
     <>

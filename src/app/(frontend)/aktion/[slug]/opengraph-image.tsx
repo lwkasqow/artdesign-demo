@@ -21,7 +21,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     return new ImageResponse(<OgCard eyebrow="WOHNHAUS NIEDERRHEIN" title="Aktion nicht gefunden" />, size)
   }
 
-  const offers = await getOffersForCampaign(campaign.id)
+  const offers = await getOffersForCampaign(campaign.id, null)
   const maxDiscount = Math.max(0, ...offers.map((offer) => discountPercent(offer.oldPrice, offer.price)))
 
   return new ImageResponse(

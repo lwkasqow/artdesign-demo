@@ -59,8 +59,14 @@ export const getIndexableCampaigns = async () => {
   return docs
 }
 
-// cache(): Seite (für JSON-LD) und Angebotsraster-Block fragen dieselben Angebote ab
-export const getOffersForCampaign = cache(async (campaignId: number, category: string | null = null) => {
+/**
+ * Angebote einer Aktion, optional nur eine Kategorie.
+ * cache() merkt sich das Ergebnis pro Request und Argumentliste: Seite (für JSON-LD) und Angebotsraster
+ * rufen beide mit (id, null) auf und lösen so nur eine Abfrage aus. Deshalb hat `category` keinen
+ * Standardwert: (id) und (id, null) wären für cache() zwei verschiedene Aufrufe.
+ * Filtert ein Raster nach Kategorie, ist das bewusst eine eigene Abfrage.
+ */
+export const getOffersForCampaign = cache(async (campaignId: number, category: string | null) => {
   const where: Where = { campaign: { equals: campaignId } }
   if (category) where.category = { equals: category }
 
