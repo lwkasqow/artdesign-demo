@@ -1,5 +1,7 @@
 # Wohnhaus Niederrhein (Demo)
 
+[![CI](https://github.com/lwkasqow/artdesign-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/lwkasqow/artdesign-demo/actions/workflows/ci.yml)
+
 Aktionsseiten für einen **erfundenen Möbelhändler**, gebaut mit Next.js, TypeScript, Tailwind und Payload CMS,
 deployt über Coolify auf einem eigenen Server. Dazu eine Migration von Beiträgen aus WordPress mit 301-Weiterleitungen.
 
@@ -125,8 +127,14 @@ Das Produktions-Image lässt sich lokal genauso bauen und starten wie auf dem Se
 | `npm run migrate:wordpress` | Beiträge aus WordPress nach Payload übernehmen und `redirects.json` schreiben |
 | `npm run content:export` | Inhalte und Bilder für den Server exportieren |
 | `npm run payload migrate:create <name>` | Neue Datenbank-Migration nach Schemaänderungen |
-| `npm run lint` / `npx tsc --noEmit` | ESLint und Typprüfung |
-| `npm run test:int` | Integrationstest (Vitest) |
+| `npm run lint` / `npm run typecheck` | ESLint und Typprüfung |
+| `npm test` | Alle Tests: Unit, Integration und E2E (braucht Postgres, startet den Dev-Server selbst) |
+| `npm run test:unit` | Unit-Tests (Vitest), ohne Datenbank |
+| `npm run test:int` | Integrationstests gegen die Datenbank aus `DATABASE_URL` |
+| `npm run test:e2e` | E2E-Tests (Playwright) gegen `npm run dev`. Browser: Playwright-Chromium (`npx playwright install chromium`) oder ein installiertes Google Chrome |
+
+**CI:** Bei jedem Push und Pull Request laufen Lint, Typprüfung und Unit-Tests sowie die Integrationstests gegen
+eine frische Postgres-Datenbank ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## WordPress-Migration ausprobieren
 
@@ -284,6 +292,5 @@ Server eingerichtet. Die Entscheidungen lagen bei mir.
 - **Backups:** Datenbank und Bilder-Volume werden noch nicht automatisch gesichert. Coolify kann Postgres-Backups
   in einen S3-Speicher schreiben.
 - **Ein Server:** Bilder liegen auf einem lokalen Volume. Für mehrere Instanzen wäre ein S3-Speicher nötig.
-- **Tests:** Es gibt nur einen Integrationstest und einfache E2E-Tests aus dem Payload-Template. Der Integrationstest
-  läuft, die E2E-Tests brauchen vorher `npx playwright install`. Geprüft wurde vor allem mit den Schritten oben.
-  Ausbaufähig wären E2E-Tests für Aktionsseite, Live-Vorschau und Weiterleitungen.
+- **E2E-Tests nur lokal:** Sie brauchen einen Dev-Server mit Datenbank und laufen deshalb nicht in der CI. Ein
+  nächster Schritt wäre ein CI-Job, der Postgres startet, das Produktions-Image baut und die E2E-Tests dagegen laufen lässt.

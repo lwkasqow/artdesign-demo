@@ -1,0 +1,62 @@
+# Prüft jeden Push und jeden Pull Request: Lint, Typprüfung und Unit-Tests,
+# dazu die Integrationstests gegen eine frische Postgres-Datenbank.
+# Die E2E-Tests (Playwright) laufen nur lokal, sie brauchen einen laufenden Dev-Server mit Inhalten.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, Typprüfung, Unit-Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  integration:
+    name: Integrationstests (Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: artdesign_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/artdesign_ci
+      # Nur für die Tests in der CI, kein echtes Geheimnis
+      PAYLOAD_SECRET: ci-test-secret-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Frische Datenbank: Payload legt das Schema beim Start selbst an (push, wie lokal)
+      - run: npm run test:int
