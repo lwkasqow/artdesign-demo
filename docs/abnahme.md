@@ -25,7 +25,7 @@ Was die Prüfung gefunden hat und warum meine eigenen Prüfungen es übersehen h
 | Keine CI | `158a513` | [CI-Lauf auf `main`](https://github.com/lwkasqow/artdesign-demo/actions/runs/47530097715) grün, Badge in der README. |
 | Vorschau-Route ließ `/\evil.com` als Ziel durch | `b312a30` | Unit-Tests für `internalPath`, E2E: fremde Ziele bekommen 400, ohne Login 403. |
 | `cache()`-Kommentar falsch, zwei Abfragen statt einer | `ea28bd1` | Alle Aufrufe mit `(id, null)`, Parameter ohne Standardwert. |
-| `dateModified` migrierter Artikel = Migrationsdatum | `bda009f` | Lokal nach dem Migrationslauf: `modified_at` 2025-02-10 13:20 UTC für den Sofa-Ratgeber (aus WordPress), `updated_at` = Zeitpunkt der Migration. Unit-Tests für Hook und Rückfall. Auf dem Server fehlt noch der einmalige Nachtrag der Werte, bis dahin gilt dort der Rückfall `updatedAt`. |
+| `dateModified` migrierter Artikel = Migrationsdatum | `bda009f` | Lokal nach dem Migrationslauf: `modified_at` 2025-02-10 13:20 UTC für den Sofa-Ratgeber (aus WordPress), `updated_at` = Zeitpunkt der Migration. Unit-Tests für Hook und Rückfall. Auf dem Server am 05.12. einmalig per SQL nachgetragen (die sechs WordPress-Werte); live zeigt der Sofa-Ratgeber `"dateModified":"2025-02-10T13:20:00.000Z"`, die Sitemap dieselben Daten. |
 
 ## Entscheidung: Aktionsseite ohne Seiten-Cache
 
