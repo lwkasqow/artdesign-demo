@@ -11,13 +11,10 @@ export interface LoginOptions {
 }
 
 /**
- * Logs the user into the admin panel via the login page.
+ * Meldet sich über die Login-Seite im Admin an und wartet auf das Dashboard.
+ * Der Admin ist auf Deutsch eingestellt, das Dashboard erkennt man an der Überschrift „Sammlungen“.
  */
-export async function login({
-  page,
-  serverURL = 'http://localhost:3000',
-  user,
-}: LoginOptions): Promise<void> {
+export async function login({ page, serverURL = 'http://localhost:3000', user }: LoginOptions): Promise<void> {
   await page.goto(`${serverURL}/admin/login`)
 
   await page.fill('#field-email', user.email)
@@ -25,7 +22,5 @@ export async function login({
   await page.click('button[type="submit"]')
 
   await page.waitForURL(`${serverURL}/admin`)
-
-  const dashboardArtifact = page.locator('span[title="Dashboard"]')
-  await expect(dashboardArtifact).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sammlungen' })).toBeVisible()
 }

@@ -1,41 +1,39 @@
-import { defineConfig, devices } from '@playwright/test'
-
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
+import { chromium, defineConfig, devices } from '@playwright/test'
 import 'dotenv/config'
+import { existsSync } from 'fs'
 
 /**
- * See https://playwright.dev/docs/test-configuration.
+ * E2E-Tests gegen den Entwicklungsserver (npm run dev), den Playwright selbst startet.
+ * Die Tests legen ihre Daten über Payloads Local API in derselben Datenbank an (DATABASE_URL aus .env)
+ * und räumen sie danach wieder weg. Voraussetzung: docker compose up -d postgres
+ *
+ * Browser: der von Playwright mitgelieferte Chromium (npx playwright install chromium). Ist er nicht
+ * installiert, nimmt Playwright ein vorhandenes Google Chrome, dann klappt `npm test` ohne Download.
+ * Anderer Browser: PLAYWRIGHT_CHANNEL=msedge (oder chrome, chromium).
  */
+const channel = process.env.PLAYWRIGHT_CHANNEL || (existsSync(chromium.executablePath()) ? undefined : 'chrome')
+
 export default defineConfig({
   testDir: './tests/e2e',
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  // Ein Worker: Alle Tests teilen sich die Datenbank, die auch der Server liest
+  workers: 1,
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+    baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
   },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+      use: { ...devices['Desktop Chrome'], channel },
     },
   ],
   webServer: {
-    command: 'pnpm dev',
-    reuseExistingServer: true,
+    command: 'npm run dev',
     url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
   },
 })
