@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import type { CampaignStatus } from './campaignStatus'
 import { getServerURL } from './getServerURL'
 
 export const SITE_NAME = 'Wohnhaus Niederrhein (Demo)'
@@ -17,6 +18,14 @@ export const ORGANIZATION_ID = () => absoluteURL('/#organization')
  * Rich-Results-Test wird SITE_INDEXABLE=true gesetzt (wie bei einer Staging-Umgebung).
  */
 export const isIndexable = (): boolean => process.env.SITE_INDEXABLE === 'true'
+
+/**
+ * Robots-Angabe einer Aktionsseite. Beendete Aktionen bleiben erreichbar (alte Links, Backlinks), sollen aber
+ * mit veralteten Preisen nicht mehr in Suchergebnissen stehen; „follow“: Links darauf zählen weiter.
+ * undefined = keine eigene Angabe, es gilt die des Layouts (ohne SITE_INDEXABLE ohnehin „noindex, nofollow“).
+ */
+export const campaignRobots = (status: CampaignStatus): Metadata['robots'] | undefined =>
+  status === 'ended' && isIndexable() ? { index: false, follow: true } : undefined
 
 /**
  * Next.js überschreibt `openGraph` pro Seite komplett statt zu mischen.

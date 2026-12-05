@@ -44,8 +44,6 @@ flowchart TB
   Nutzer(["Besucher:innen und Redaktion"]) --> Proxy["Traefik in Coolify<br/>HTTPS, Let's Encrypt"]
   subgraph App["Next.js 16 im Container"]
     Frontend["Frontend<br/>Server Components"] -- "Local API" --> Payload["Payload CMS 3<br/>Admin und API"]
-    Frontend <--> Cache[("Seiten-Cache<br/>ISR")]
-    Payload -. "leert bei Änderungen" .-> Cache
   end
   Proxy --> Frontend
   Proxy --> Payload
@@ -61,8 +59,8 @@ flowchart TB
   also direkt aus der Datenbank ohne HTTP-Umweg (`src/data/queries.ts`).
 - **Server Components zuerst:** Nur drei Teile laufen im Browser: der tickende Countdown, die Filialsuche
   (Standort, Filter) und der Listener für die Live-Vorschau. Alles andere kommt als fertiges HTML.
-- **Aktionsseiten aus dem Cache:** Einmal gerendert, dann aus dem Next.js-Cache. Ein Payload-Hook leert ihn,
-  sobald sich eine Aktion, ein Angebot, eine Filiale oder ein Bild ändert.
+- **Jede Seite pro Aufruf gerendert:** Kein Seiten-Cache. So stimmen auch zeitabhängige Angaben wie „läuft“,
+  „beendet“ und `noindex` schon beim ersten Aufruf, siehe [Entscheidungen](#entscheidungen-und-warum).
 
 ### Projektstruktur
 
@@ -74,7 +72,6 @@ src/
 ├── blocks/                Die fünf Blöcke: Konfiguration fürs CMS + React-Komponente
 ├── collections/           Aktionen, Angebote, Filialen, Ratgeber, Bilder, Benutzer
 ├── globals/               Impressum (Anbieterangaben)
-├── hooks/                 Cache leeren nach Änderungen im CMS
 ├── data/queries.ts        Alle Datenbankabfragen des Frontends
 ├── utilities/             SEO, JSON-LD, Datumsformate, Aktionsstatus
 ├── migration/             WordPress → Payload, inkl. redirects.json
@@ -180,16 +177,13 @@ Sicherheitsupdates von Ubuntu laufen automatisch.
 HTTP-Umweg und liefert typisierte Ergebnisse. Weil sie Zugriffsregeln standardmäßig ignoriert, setzen alle
 öffentlichen Abfragen `overrideAccess: false`. So sehen Besucher:innen nur veröffentlichte Inhalte.
 
-**Aktionsseiten im Cache, alle anderen Seiten pro Aufruf.** Die Aktionsseite ist die größte Seite mit den meisten
-Abfragen. Auf dem Server brauchte sie pro Aufruf 300–750 ms. Jetzt wird sie einmal gerendert und kommt dann aus dem
-Cache (Incremental Static Regeneration). Drei Dinge halten sie aktuell:
-- Ein Payload-Hook (`src/hooks/revalidateCampaignPages.ts`) leert den Cache bei jeder Änderung im CMS.
-- `revalidate = 60` sorgt dafür, dass der Status „läuft / beendet“ spätestens nach einer Minute zur Uhrzeit passt.
-- Im Entwurfsmodus der Live-Vorschau rendert Next.js am Cache vorbei.
-
-Beim Build wird nichts vorgerendert, deshalb braucht der Docker-Build keine Datenbank. Die übrigen Seiten sind klein
-und schnell genug, um pro Aufruf gerendert zu werden. Stolperstein dabei: `revalidatePath` braucht den Pfad mit
-Routengruppe (`/(frontend)/aktion/[slug]`), weil Next.js die Cache-Schlüssel aus dem Dateipfad bildet.
+**Jede Seite pro Aufruf gerendert, kein Seiten-Cache.** Die Aktionsseiten kamen zuerst aus dem Next.js-Cache
+(Incremental Static Regeneration mit `revalidate = 60`). Eine unabhängige Prüfung hat gezeigt, dass das für
+zeitabhängige Inhalte nicht reicht: Ist die Zeit abgelaufen, bekommt der erste Besucher noch die alte Fassung, erst
+danach wird neu gerendert (stale-while-revalidate). Eine gerade beendete Aktion erschien so noch als laufend, samt
+Preisen im JSON-LD und ohne `noindex`. Jetzt wird auch die Aktionsseite pro Aufruf gerendert. Das kostet kaum Zeit,
+weil Payload und Postgres auf demselben Server laufen. Begründung, Alternativen und Messwerte stehen in
+[docs/abnahme.md](docs/abnahme.md). Beim Build wird nichts vorgerendert, der Docker-Build braucht deshalb keine Datenbank.
 
 **Domain zur Laufzeit statt beim Build.** `SERVER_URL` statt `NEXT_PUBLIC_…`: Das Image wird einmal gebaut. Die
 echte Domain kennt erst der Server, und Canonical-URLs, Sitemap und Open Graph lesen sie zur Laufzeit.
@@ -271,13 +265,12 @@ Server eingerichtet. Die Entscheidungen lagen bei mir.
   - Den kompletten Ablauf aus Migration, Inhalts-Export und Import einmal lokal gegen eine leere Datenbank durchspielen.
 - Messen statt raten:
   - Die Servergröße ergab sich aus einem Build-Test mit begrenztem Arbeitsspeicher.
-  - Die Caching-Entscheidung kam aus der Lighthouse-Analyse.
+  - Ob die Aktionsseite einen Seiten-Cache braucht, entschieden gemessene Antwortzeiten.
   - Eine vermutete Ursache (die Webschrift) wurde per Gegenprobe ausgeschlossen statt „sicherheitshalber“ entfernt.
 
 **Wo Prüfen etwas gefunden hat**
 - Ein Feld namens `id` in einer Payload-Gruppe bekam keine Datenbankspalte, weil Payload den Namen reserviert. Es heißt jetzt `postId`.
 - Alte WordPress-Adressen liefen zuerst über zwei Weiterleitungen statt einer. Ursache war die eingebaute Schrägstrich-Regel von Next.js.
-- Der Cache wurde nach Änderungen zunächst nicht geleert. Ein Blick in die gespeicherten Cache-Tags zeigte, dass die Routengruppe im Pfad fehlte.
 
 **Was ich daraus mitnehme:** Mit einem KI-Assistenten geht vieles schneller. Er liegt aber auch mit voller
 Überzeugung daneben. Deshalb gehört zu jeder Änderung ein Test, der zeigen kann, dass sie *nicht* funktioniert.

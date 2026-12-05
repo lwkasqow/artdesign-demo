@@ -13,23 +13,19 @@ import type { Campaign } from '@/payload-types'
 import { getCampaignStatus } from '@/utilities/campaignStatus'
 import { formatDate } from '@/utilities/format'
 import { getServerURL } from '@/utilities/getServerURL'
-import { isIndexable, openGraphDefaults } from '@/utilities/seo'
+import { campaignRobots, openGraphDefaults } from '@/utilities/seo'
 import { campaignGraph } from '@/utilities/structuredData'
 
 type Props = { params: Promise<{ slug: string }> }
 
 /*
- * Aktionsseiten kommen aus dem Cache (Incremental Static Regeneration), statt bei jedem Aufruf
- * Aktion, Angebote und Filialen neu abzufragen und zu rendern:
- * - generateStaticParams liefert keine Slugs: Beim Build wird nichts vorgerendert (dort gibt es
- *   keine Datenbank). Jede Aktion wird beim ersten Aufruf gerendert und dann aus dem Cache geliefert.
- * - revalidate = 60: spätestens nach einer Minute neu gerendert, damit „läuft“, „beendet“ und
- *   „startet am“ zur Uhrzeit passen.
- * - Änderungen im CMS leeren den Cache sofort (src/hooks/revalidateCampaignPages.ts).
- * - Im Draft Mode (Live-Vorschau) rendert Next.js am Cache vorbei, Redakteur:innen sehen Entwürfe.
+ * Pro Request gerendert wie alle Seiten (siehe layout.tsx), bewusst ohne Seiten-Cache:
+ * Status („läuft“, „beendet“, „startet am“), noindex beendeter Aktionen und die Preise im JSON-LD
+ * hängen von der Uhrzeit ab. Ein Seiten-Cache (ISR) liefert nach Ablauf dem ersten Besucher noch die
+ * alte Fassung (stale-while-revalidate), eine gerade beendete Aktion also noch als laufend.
+ * Begründung und Messung: docs/abnahme.md.
  */
-export const revalidate = 60
-export const generateStaticParams = async (): Promise<Array<{ slug: string }>> => []
+export const dynamic = 'force-dynamic'
 
 // Seit Next.js 15 sind params ein Promise und müssen erst aufgelöst werden.
 // `now` wird hier einmal bestimmt (nicht beim Rendern), damit Komponenten rein bleiben.
@@ -45,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const path = `/aktion/${campaign.slug}`
   const description = campaign.hero?.subline || campaign.hero?.headline || undefined
-  const ended = getCampaignStatus(campaign, new Date(now)) === 'ended'
+  const robots = campaignRobots(getCampaignStatus(campaign, new Date(now)))
 
   return {
     title: campaign.title,
@@ -53,9 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: path },
     // Das OG-Bild kommt aus opengraph-image.tsx in diesem Ordner (Next.js fügt es automatisch hinzu)
     openGraph: { ...openGraphDefaults, title: campaign.title, description, url: path },
-    // Beendete Aktionen bleiben erreichbar (alte Links, Backlinks), sollen aber mit veralteten
-    // Preisen nicht mehr in Suchergebnissen stehen. „follow“: Links darauf zählen weiter.
-    ...(ended && isIndexable() ? { robots: { index: false, follow: true } } : {}),
+    ...(robots ? { robots } : {}),
   }
 }
 

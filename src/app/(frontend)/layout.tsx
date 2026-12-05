@@ -11,11 +11,10 @@ import { siteGraph } from '@/utilities/structuredData'
 import './styles.css'
 
 /*
- * Wie oft gerendert wird, legt jede Seite selbst fest:
- * - Aktionsseiten kommen aus dem Cache (ISR), siehe aktion/[slug]/page.tsx. Sie sind die größten
- *   Seiten und brauchen die meisten Abfragen; auf dem Server spart das spürbar Antwortzeit.
- * - Alle anderen Seiten setzen `dynamic = 'force-dynamic'` und werden pro Request gerendert.
- *   Sie sind klein, und so wird beim Docker-Build nichts vorgerendert (dort gibt es keine Datenbank).
+ * Jede Seite setzt `dynamic = 'force-dynamic'` und wird pro Request gerendert, ohne Seiten-Cache:
+ * - Inhalte sind immer aktuell, auch zeitabhängige wie der Status einer Aktion (siehe aktion/[slug]/page.tsx).
+ * - Beim Docker-Build wird nichts vorgerendert, dort gibt es keine Datenbank.
+ * Payload und Postgres laufen auf demselben Server, das Rendern pro Aufruf kostet kaum Zeit (docs/abnahme.md).
  */
 
 // Wird beim Build heruntergeladen und selbst ausgeliefert: keine Anfrage an Google im Browser
