@@ -1,4 +1,4 @@
-# Prüft jeden Push und jeden Pull Request: Lint, Typprüfung und Unit-Tests,
+# Prüft jeden Push und jeden Pull Request: Lint, Typprüfung, Unit-Tests und Produktions-Build,
 # dazu die Integrationstests gegen eine frische Postgres-Datenbank.
 # Die E2E-Tests (Playwright) laufen nur lokal, sie brauchen einen laufenden Dev-Server mit Inhalten.
 name: CI
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, Typprüfung, Unit-Tests
+    name: Lint, Typprüfung, Unit-Tests, Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
