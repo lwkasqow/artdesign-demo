@@ -53,8 +53,17 @@ test('eingeloggt zeigt die Vorschau die Aktion im Entwurf samt Angebot', async (
 
 test('Vorschau-Route lehnt Weiterleitungen auf fremde Domains ab', async ({ page }) => {
   await login({ page, user: testUser })
-  for (const target of ['//evil.com', '/%5Cevil.com', 'https://evil.com/']) {
-    const response = await page.request.get(`/next/preview?path=${target}`, { maxRedirects: 0 })
+  const targets = [
+    '//evil.com',
+    '/\\evil.com',
+    '/.//evil.com',
+    '/a/..//evil.com',
+    './\\evil.com',
+    'http://intern.invalid//evil.com',
+    'https://evil.com/',
+  ]
+  for (const target of targets) {
+    const response = await page.request.get(`/next/preview?path=${encodeURIComponent(target)}`, { maxRedirects: 0 })
     expect(response.status(), target).toBe(400)
   }
 })

@@ -1,11 +1,14 @@
 import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
 
+import { internalPath } from '@/utilities/internalPath'
+
 async function exitPreview(path: string) {
   'use server'
   ;(await draftMode()).disable()
-  // Der Pfad kommt vom Client: nur interne Pfade zulassen, sonst wäre das eine offene Weiterleitung
-  redirect(path.startsWith('/') && !path.startsWith('//') ? path : '/')
+  // Der Pfad kommt vom Client (Argument der Server Action): dieselbe Prüfung wie in der Vorschau-Route,
+  // sonst wäre das eine offene Weiterleitung
+  redirect(internalPath(path) ?? '/')
 }
 
 /** Hinweis für Redakteur:innen, dass sie gerade Entwürfe sehen, mit Ausstieg aus der Vorschau. */
