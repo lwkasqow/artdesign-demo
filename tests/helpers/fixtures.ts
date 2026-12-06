@@ -1,6 +1,8 @@
 import type { Payload } from 'payload'
 import sharp from 'sharp'
 
+import type { Campaign } from '../../src/payload-types'
+
 /**
  * Testdaten für Integrations- und E2E-Tests, angelegt über Payloads Local API.
  * Jeder Test räumt seine Daten selbst wieder weg (cleanupFixtures), die Demo-Inhalte bleiben unberührt.
@@ -33,13 +35,15 @@ type CampaignInput = {
   status: 'draft' | 'published'
   startDate: Date
   endDate: Date
+  /** Blöcke der Seite; Standard ist nur das Angebotsraster */
+  layout?: Campaign['layout']
 }
 
 /** Eine Aktion mit genau einem Angebot. Slug mit Zeitstempel, damit parallele Läufe sich nicht stören. */
 export const createCampaignWithOffer = async (
   payload: Payload,
   fixtures: Fixtures,
-  { title, status, startDate, endDate }: CampaignInput,
+  { title, status, startDate, endDate, layout = [{ blockType: 'offerGrid', headline: 'Angebote' }] }: CampaignInput,
 ) => {
   const slug = `test-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`
   const campaign = await payload.create({
@@ -51,7 +55,7 @@ export const createCampaignWithOffer = async (
       startDate: startDate.toISOString(),
       endDate: endDate.toISOString(),
       hero: { image: fixtures.imageId, headline: title },
-      layout: [{ blockType: 'offerGrid', headline: 'Angebote' }],
+      layout,
       _status: status,
     },
   })

@@ -33,6 +33,10 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
+    // Indexierbar wie in der Lighthouse-Messung, damit der Test den Unterschied zwischen laufender
+    // (index) und beendeter Aktion (noindex) prüfen kann. Ein schon laufender Dev-Server wird
+    // wiederverwendet; dann muss er ebenfalls mit SITE_INDEXABLE=true laufen (campaign.e2e prüft das).
+    env: { SITE_INDEXABLE: 'true' },
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
