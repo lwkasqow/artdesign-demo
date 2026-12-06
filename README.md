@@ -133,10 +133,10 @@ Das Produktions-Image lässt sich lokal genauso bauen und starten wie auf dem Se
 | `npm test` | Alle Tests: Unit, Integration und E2E (braucht Postgres, startet den Dev-Server selbst) |
 | `npm run test:unit` | Unit-Tests (Vitest), ohne Datenbank |
 | `npm run test:int` | Integrationstests gegen die Datenbank aus `DATABASE_URL` |
-| `npm run test:e2e` | E2E-Tests (Playwright) gegen `npm run dev`. Browser: Playwright-Chromium (`npx playwright install chromium`) oder ein installiertes Google Chrome |
+| `npm run test:e2e` | E2E-Tests (Playwright) gegen `npm run dev` mit `SITE_INDEXABLE=true`. Browser: Playwright-Chromium (`npx playwright install chromium`) oder ein installiertes Google Chrome |
 
-**CI:** Bei jedem Push und Pull Request laufen Lint, Typprüfung und Unit-Tests sowie die Integrationstests gegen
-eine frische Postgres-Datenbank ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+**CI:** Bei jedem Push und Pull Request laufen Lint, Typprüfung, Unit-Tests und der Produktions-Build sowie die
+Integrationstests gegen eine frische Postgres-Datenbank ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## WordPress-Migration ausprobieren
 
@@ -238,8 +238,11 @@ Coolify baut direkt auf dem Server, während Coolify, Postgres und die laufende 
 
 ## Messwerte
 
-Google PageSpeed Insights, mobil (Moto G Power, langsames 4G), 28.11.2026. SEO 100 nur in der Messung mit
-`SITE_INDEXABLE=true`; im Normalbetrieb ist die Demo auf `noindex` gestellt, dann zeigt Lighthouse bei SEO 69:
+Google PageSpeed Insights, mobil (Moto G Power, langsames 4G). Zusammengefasst: **98–100 in Performance,
+Barrierefreiheit und Best Practices** auf allen gemessenen Seiten. **SEO 100 nur in den Messungen mit
+`SITE_INDEXABLE=true`**; im Betrieb ist die Demo auf `noindex` gestellt, dann zeigt Lighthouse bei SEO 69.
+
+Messung vom 28.11.2026:
 
 | Seite | Performance | Barrierefreiheit | Best Practices | SEO | LCP |
 |---|---|---|---|---|---|
@@ -251,8 +254,9 @@ Google PageSpeed Insights, mobil (Moto G Power, langsames 4G), 28.11.2026. SEO 1
 
 „–“: nur mit `noindex` gemessen. Dort fehlt einzig der Punkt „Seite darf indexiert werden“.
 
-Nach der Umstellung der Aktionsseite auf Rendern pro Aufruf (05.12.2026): Performance 99, Barrierefreiheit 100,
-Best Practices 100, LCP 2,0 s. Eine unabhängige Prüfung am 04.12. maß mobil 98–100. Details und Bedingungen:
+Aktionsseite am 01.12.2026, ebenfalls mit `SITE_INDEXABLE=true`: mobil 98 / 100 / 100 / 100, Computer
+100 / 100 / 100 / 100 (Performance, Barrierefreiheit, Best Practices, SEO). Nach der Umstellung auf Rendern pro
+Aufruf (05.12.2026, mit `noindex`): mobil 99 / 100 / 100 / 69, LCP 2,0 s. Details und Bedingungen:
 [docs/abnahme.md](docs/abnahme.md#lighthouse).
 
 **Rich-Results-Test:** Die Aktionsseite liefert 18 gültige Elemente (Produkt-Snippets, Händlereinträge,
@@ -274,26 +278,30 @@ Server eingerichtet. Die Entscheidungen lagen bei mir.
 
 **Arbeitsweise**
 - Kleine Commits mit Begründung. Kommentare im Code erklären vor allem das *Warum*.
-- Nichts gilt als fertig, bevor es geprüft ist:
+- Bis zum 04.12. wurde von Hand geprüft:
   - Produktions-Image ohne Datenbank bauen.
   - Typprüfung und Linter.
-  - Unit-, Integrations- und E2E-Tests; Lint, Typprüfung, Unit- und Integrationstests zusätzlich in der CI (seit 05.12.).
   - Weiterleitungen mit `curl` prüfen.
   - Lighthouse und Rich-Results-Test.
   - Den kompletten Ablauf aus Migration, Inhalts-Export und Import einmal lokal gegen eine leere Datenbank durchspielen.
+- Seit dem 05.12., nach der ersten unabhängigen Prüfung, kommen automatische Tests dazu: Unit-, Integrations- und
+  E2E-Tests. Die CI prüft bei jedem Push Lint, Typen, Unit- und Integrationstests, seit dem 06.12. auch den
+  Produktions-Build. Vorher gab es nur die Tests aus der Payload-Vorlage.
 - Messen statt raten:
   - Die Servergröße ergab sich aus einem Build-Test mit begrenztem Arbeitsspeicher.
-  - Ob die Aktionsseite einen Seiten-Cache braucht, entschieden gemessene Antwortzeiten.
+  - Den Seiten-Cache der Aktionsseite gab es wegen gemessener Antwortzeiten. Nach der unabhängigen Prüfung ist er
+    wieder weg; was das kostet (rund 0,13 s pro Aufruf), ist ebenfalls gemessen.
   - Eine vermutete Ursache (die Webschrift) wurde per Gegenprobe ausgeschlossen statt „sicherheitshalber“ entfernt.
 
 **Wo Prüfen etwas gefunden hat**
 - Ein Feld namens `id` in einer Payload-Gruppe bekam keine Datenbankspalte, weil Payload den Namen reserviert. Es heißt jetzt `postId`.
 - Alte WordPress-Adressen liefen zuerst über zwei Weiterleitungen statt einer. Ursache war die eingebaute Schrägstrich-Regel von Next.js.
 
-**Was eine unabhängige Prüfung gefunden hat:** Am 04.12. habe ich das Repo von einem frischen Agenten ohne Vorwissen
-blind prüfen lassen. Er fand ein Datenleck in der Angebots-API, die veraltete Aktionsseite aus dem Cache und Tests, die
-nur Vorlagen-Reste waren. Meine eigenen Prüfungen hatten das übersehen. Was genau, warum und wie es behoben ist:
-[docs/pruefung.md](docs/pruefung.md).
+**Was die unabhängigen Prüfungen gefunden haben:** Am 04.12. habe ich das Repo von einem frischen Agenten ohne
+Vorwissen blind prüfen lassen. Er fand ein Datenleck in der Angebots-API, die veraltete Aktionsseite aus dem Cache und
+Tests, die nur Vorlagen-Reste waren. Die Prüfungen bis dahin hatten das übersehen. Eine zweite blinde Prüfung am 05.12.
+fand, dass der Fix für die Vorschau-Weiterleitung unvollständig war, und einen Countdown, der bei kommenden Aktionen bis
+zum Ende statt bis zum Start zählte. Was genau, warum und wie es behoben ist: [docs/pruefung.md](docs/pruefung.md).
 
 **Was ich daraus mitnehme:** Mit einem KI-Assistenten geht vieles schneller. Er liegt aber auch mit voller
 Überzeugung daneben. Deshalb gehört zu jeder Änderung ein Test, der zeigen kann, dass sie *nicht* funktioniert, und
@@ -305,6 +313,12 @@ vor der Abgabe eine Prüfung durch jemanden, der nicht mitgebaut hat.
   ein echtes Projekt käme ein SMTP-Adapter dazu.
 - **Backups:** Datenbank und Bilder-Volume werden noch nicht automatisch gesichert. Coolify kann Postgres-Backups
   in einen S3-Speicher schreiben.
+- **Monitoring und Healthcheck:** Die App hat weder einen Healthcheck-Endpunkt noch eine Überwachung von außen. Fällt die
+  App aus, merkt das erst, wer die Seite aufruft.
+- **Kein Entwurfsstatus für einzelne Angebote:** Angebote sind sichtbar, sobald ihre Aktion veröffentlicht ist. Ein
+  neues Angebot in einer laufenden Aktion ist also sofort öffentlich. Für ein echtes Projekt bekämen Angebote eigene
+  Entwürfe.
 - **Ein Server:** Bilder liegen auf einem lokalen Volume. Für mehrere Instanzen wäre ein S3-Speicher nötig.
-- **E2E-Tests nur lokal:** Sie brauchen einen Dev-Server mit Datenbank und laufen deshalb nicht in der CI. Ein
-  nächster Schritt wäre ein CI-Job, der Postgres startet, das Produktions-Image baut und die E2E-Tests dagegen laufen lässt.
+- **E2E-Tests nur lokal:** Sie brauchen einen Server mit Datenbank und laufen deshalb nicht in der CI (der Build
+  dort schon). Ein nächster Schritt wäre ein CI-Job, der Postgres startet, die App baut und startet und die E2E-Tests
+  dagegen laufen lässt.

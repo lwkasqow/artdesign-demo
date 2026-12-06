@@ -1,7 +1,7 @@
 # Abnahme
 
-Jedes Kriterium aus dem [Briefing](briefing.md) und aus der unabhängigen Prüfung vom 04.12.2026, jeweils mit Beleg.
-Stand: 05.12.2026, Commit `158a513` und Nachfolger. Live-Adresse: https://wohnhaus-demo.lukas-klenner.de
+Jedes Kriterium aus dem [Briefing](briefing.md) und aus den unabhängigen Prüfungen vom 04.12. und 05.12.2026, jeweils
+mit Beleg. Stand: 06.12.2026, Commit `93f762f` und Nachfolger. Live-Adresse: https://wohnhaus-demo.lukas-klenner.de
 
 ## Abbruchkriterien aus dem Briefing
 
@@ -13,9 +13,9 @@ Stand: 05.12.2026, Commit `158a513` und Nachfolger. Live-Adresse: https://wohnha
 | 4 | Migrationsskript importiert mindestens 5 WP-Beiträge inkl. Bilder und Redirects | ja | Lauf vom 05.12.: „6 Beiträge, 2 Seiten, 5 Kategorien in WordPress gefunden … 0 Beiträge angelegt, 6 aktualisiert, 9 Bilder, 12 Redirects“ (zweiter Lauf, deshalb „aktualisiert“). Weiterleitungen siehe [unten](#weiterleitungen). |
 | 5 | Live-URL erreichbar, README vollständig, Repo öffentlich | ja | Alle Seiten antworten mit 200; Repo öffentlich seit 30.11.2026; README mit Architektur, Setup, Entscheidungen und Arbeitsweise. |
 
-## Befunde der unabhängigen Prüfung
+## Befunde der ersten unabhängigen Prüfung (04.12.)
 
-Was die Prüfung gefunden hat und warum meine eigenen Prüfungen es übersehen haben: [pruefung.md](pruefung.md).
+Was die Prüfungen gefunden haben und warum es vorher übersehen wurde: [pruefung.md](pruefung.md).
 
 | Befund | Behoben in | Beleg |
 |---|---|---|
@@ -23,9 +23,23 @@ Was die Prüfung gefunden hat und warum meine eigenen Prüfungen es übersehen h
 | Aktionsseite aus dem Cache veraltet (ISR) | `f4fb7c5` | Siehe [Entscheidung](#entscheidung-aktionsseite-ohne-seiten-cache). |
 | Tests waren Vorlagen-Reste | `6ac3c40`, `2b42e10`, `5b4bd4a` | `npm test` läuft lokal grün, siehe [Tests](#tests). |
 | Keine CI | `158a513` | [CI-Lauf auf `main`](https://github.com/lwkasqow/artdesign-demo/actions/runs/47530097715) grün, Badge in der README. |
-| Vorschau-Route ließ `/\evil.com` als Ziel durch | `b312a30` | Unit-Tests für `internalPath`, E2E: fremde Ziele bekommen 400, ohne Login 403. |
+| Vorschau-Route ließ `/\evil.com` als Ziel durch | `b312a30`, vollständig erst `d428403` | Der erste Fix war unvollständig, die zweite Prüfung fand Umgehungen über `.`- und `..`-Segmente (nächster Abschnitt). |
 | `cache()`-Kommentar falsch, zwei Abfragen statt einer | `ea28bd1` | Alle Aufrufe mit `(id, null)`, Parameter ohne Standardwert. |
 | `dateModified` migrierter Artikel = Migrationsdatum | `bda009f` | Lokal nach dem Migrationslauf: `modified_at` 2025-02-10 13:20 UTC für den Sofa-Ratgeber (aus WordPress), `updated_at` = Zeitpunkt der Migration. Unit-Tests für Hook und Rückfall. Auf dem Server am 05.12. einmalig per SQL nachgetragen (die sechs WordPress-Werte); live zeigt der Sofa-Ratgeber `"dateModified":"2025-02-10T13:20:00.000Z"`, die Sitemap dieselben Daten. |
+
+## Befunde der zweiten unabhängigen Prüfung (05.12.)
+
+| Befund | Behoben in | Beleg |
+|---|---|---|
+| Weiterleitung weiter umgehbar: `/.//evil.com`, `/..//evil.com`, `/a/..//evil.com`, `./\evil.com` und `http://intern.invalid//evil.com` wurden zum Pfad `//evil.com`; „Vorschau beenden“ prüfte noch mit `startsWith` | `d428403` | Weiterleitungen nur noch auf bekannte Seiten, „Vorschau beenden“ mit derselben Prüfung. 30 Unit-Fälle (alle genannten Umgehungen, kodierte Schrägstriche, Tab, Zeilenumbruch, Wagenrücklauf); gültige Pfade wie `/aktion/winter-sale?x=1#a` bleiben erhalten. E2E: 7 fremde Ziele bekommen 400. Gegenprobe: Die alte Prüfung gibt für alle fünf Umgehungen `//evil.com` zurück. |
+| Countdown zählte bei kommenden Aktionen bis zum Ende; offener Tab wechselte beim Ablauf nicht auf „beendet“ | `7f2d159`, `fc09556` | 6 Unit-Tests für `countdownState`. E2E: kommende Aktion zeigt „Die Aktion beginnt in“ und „Beginnt am“; eine Aktion, die während des Tests endet, wechselt im offenen Tab ohne neuen Abruf auf „Diese Aktion ist beendet.“ |
+| noindex-Check im E2E ohne Aussage, solange die ganze Seite `noindex` sein kann | `fc09556` | Testserver mit `SITE_INDEXABLE=true`. Laufende Aktion: genau `index, follow`, beendete: `noindex, follow`. |
+| Kein Produktions-Build in der CI | `f9ba2fd` | `npm run build` in der CI. Braucht keine Datenbank, lokal mit nicht erreichbarer `DATABASE_URL` nachgestellt (Build fehlerfrei, alle Seiten `ƒ` außer statischen Bildern und 404). |
+| Doku nicht eindeutig datiert | Doku vom 06.12. | README „Arbeitsweise“ trennt Prüfungen bis 04.12. von Tests seit 05.12.; Lighthouse überall gleich zusammengefasst, Messung vom 01.12. aufgenommen; [pruefung.md](pruefung.md) trennt meine Entscheidungen von der Analyse durch Claude Code; Entscheidungslog unten mit 28.11. statt 27.11. (der Wert kam aus einem UTC-Zeitstempel, lokal war es kurz nach Mitternacht). |
+| pnpm-Reste, Vorlagen-Kommentar, ungenutzte `test.env` | `93f762f` | Entfernt; `npm ci`, Lint, Typprüfung und alle Tests danach grün. |
+
+Bewusst nicht gebaut: Backups, Monitoring, Healthcheck, Entwurfsstatus für einzelne Angebote. Die README nennt sie
+unter „Grenzen“ als bekannte Lücken.
 
 ## Entscheidung: Aktionsseite ohne Seiten-Cache
 
@@ -78,11 +92,15 @@ Google PageSpeed Insights, mobil: emuliertes Moto G Power, langsame 4G-Drosselun
 | Datum | Seite | Performance | Barrierefreiheit | Best Practices | SEO | Bedingung |
 |---|---|---|---|---|---|---|
 | 28.11.2026 | Aktionsseite (mit ISR) | 99 | 100 | 100 | 100 | `SITE_INDEXABLE=true` für die Messung |
+| 01.12.2026 | Aktionsseite (mit ISR) | 98 | 100 | 100 | 100 | `SITE_INDEXABLE=true`; Ansicht „Computer“: 100 / 100 / 100 / 100 |
 | 05.12.2026 | Aktionsseite (pro Aufruf gerendert) | 99 | 100 | 100 | 69 | wie im Normalbetrieb mit `noindex`, [Bericht](https://pagespeed.web.dev/analysis/https-wohnhaus-demo-lukas-klenner-de-aktion-winter-sale/q2sv7cnfvl0bn1zyjneh1c?form_factor=mobile) |
 
 SEO 69 bedeutet: Lighthouse zieht den Punkt „Seite ist von Indexierung ausgeschlossen“ ab. Das ist gewollt, Firma und
-Filialen sind erfunden. Alle übrigen SEO-Prüfungen sind bestanden; mit `SITE_INDEXABLE=true` ergab das 100. Die
-unabhängige Prüfung maß mobil 98–100 in Performance, Barrierefreiheit und Best Practices.
+Filialen sind erfunden. Alle übrigen SEO-Prüfungen sind bestanden; mit `SITE_INDEXABLE=true` ergab das 100.
+
+Zusammengefasst, wie in der README: mobil 98–100 in Performance, Barrierefreiheit und Best Practices; SEO 100 nur in
+den indexierbaren Messungen, im Betrieb (`noindex`) 69. Die erste unabhängige Prüfung kam mit eigener Messung auf
+dieselbe Spanne.
 
 Werte vom 05.12.: FCP 0,9 s, LCP 2,0 s, Total Blocking Time 40 ms, CLS 0, Speed Index 3,1 s (Lighthouse 13.6.0).
 
@@ -102,15 +120,19 @@ Dieselbe Prüfung als E2E-Test für jeden Eintrag, dazu die alte Adresse ohne Sc
 
 ## Tests
 
-Lokaler Lauf von `npm test` am 05.12.2026 (Postgres in Docker, Dev-Server startet Playwright selbst):
+Lokaler Lauf am 06.12.2026 (Postgres in Docker, Playwright startet den Dev-Server selbst mit
+`SITE_INDEXABLE=true`):
 
 | Teil | Befehl | Ergebnis |
 |---|---|---|
-| Unit (Vitest) | `npm run test:unit` | 8 Dateien, 42 Tests bestanden |
+| Unit (Vitest) | `npm run test:unit` | 9 Dateien, 70 Tests bestanden |
 | Integration (Vitest + Payload + Postgres) | `npm run test:int` | 1 Datei, 3 Tests bestanden |
-| E2E (Playwright) | `npm run test:e2e` | 27 Tests bestanden |
+| E2E (Playwright) | `npm run test:e2e` | 28 Tests bestanden |
 
-In der CI laufen Lint, Typprüfung, Unit- und Integrationstests bei jedem Push
+Am 05.12., nach der ersten Prüfung, waren es 42 Unit- und 27 E2E-Tests; vorher gab es nur die Tests aus der
+Payload-Vorlage.
+
+In der CI laufen Lint, Typprüfung, Unit-Tests, der Produktions-Build und die Integrationstests bei jedem Push
 ([Workflow](../.github/workflows/ci.yml)). Vorher lokal nachgestellt: sauberer Checkout ohne `.next`, `.env` und
 `next-env.d.ts`, Integrationstests gegen eine leere Datenbank.
 
@@ -120,7 +142,7 @@ Die meisten Vorschläge habe ich nach Prüfung übernommen. Geändert oder verwo
 
 | Datum | Vorschlag oder Annahme | Meine Entscheidung | Grund |
 |---|---|---|---|
-| 27.11.2026 | Claude ging wie das Briefing von einem öffentlichen Repo aus und fragte nach Name und E-Mail für die Commits. | Repo zuerst privat, öffentlich erst nach Fertigstellung (30.11.). Als Autor nur „Lukas“ mit der anonymen GitHub-Adresse. | Keine persönlichen Daten in der öffentlichen Git-Historie, und erst zeigen, was geprüft ist. |
+| 28.11.2026 | Claude ging wie das Briefing von einem öffentlichen Repo aus und fragte nach Name und E-Mail für die Commits. | Repo zuerst privat, öffentlich erst nach Fertigstellung (30.11.). Als Autor nur „Lukas“ mit der anonymen GitHub-Adresse. | Keine persönlichen Daten in der öffentlichen Git-Historie, und erst zeigen, was geprüft ist. |
 | 30.11.2026 | README-Entwurf: „Claude Code hat den Großteil des Codes geschrieben“, Einleitung mit Bewerbung „als Fullstack-Entwickler“. | „Claude Code hat den gesamten Code geschrieben“, keine Entwicklerrolle in der Einleitung. | Es stimmt so. Meine Rolle sind Ziel, Umfang, Entscheidungen und Prüfung. |
 | 28.11. / 05.12.2026 | Claude schlug vor, die Aktionsseite per ISR aus dem Cache auszuliefern; ich hatte zugestimmt. | Nach der unabhängigen Prüfung zurückgenommen, die Seite wird pro Aufruf gerendert. | Status, `noindex` und Preise müssen beim ersten Abruf stimmen; der Geschwindigkeitsgewinn war klein. |
 | 04.12.2026 | Claudes eigene Prüfungen (Typprüfung, Linter, `curl`, Lighthouse, Probeläufe) galten als ausreichend. | Unabhängige blinde Prüfung durch einen frischen Agenten ohne Vorwissen. | Sie fand Datenleck, veraltete Seite und fehlende Tests, siehe [pruefung.md](pruefung.md). |
