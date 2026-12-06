@@ -29,6 +29,12 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
+      # Derselbe Build wie im Docker-Image auf dem Server. Er braucht keine Datenbank, weil jede Seite
+      # erst beim Aufruf gerendert wird; Payload verlangt aber ein Secret, deshalb ein Platzhalter.
+      - run: npm run build
+        env:
+          PAYLOAD_SECRET: ci-build-secret-not-used-anywhere-else
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/unused
 
   integration:
     name: Integrationstests (Postgres)
