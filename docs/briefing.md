@@ -107,4 +107,5 @@ Hängt der Plan am 03.12. mehr als einen Tag hinterher, fällt zuerst die Migrat
 nicht das Deployment.
 
 Tatsächlich war der Umfang am 28.11. fertig und live. Am 04.12. folgte eine unabhängige Prüfung, deren Befunde am
-05.12. behoben wurden ([pruefung.md](pruefung.md)).
+05.12. behoben wurden. Eine zweite Prüfung am 05.12. prüfte diese Fixes; ihre Befunde sind seit dem 06.12. behoben
+([pruefung.md](pruefung.md)).
